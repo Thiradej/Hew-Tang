@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import logo from '../assets/logo.jpg';
+import { useAuth } from '../auth/useAuth';
 
 const links = [
   { to: '/', label: 'Dashboard' },
@@ -19,11 +20,21 @@ function linkClass({ isActive }: { isActive: boolean }) {
 }
 
 function Navbar() {
-  const { pathname } = useLocation();
+  const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
 
-  // The login page is a standalone screen
-  if (pathname === '/login') return null;
+  const logoutButton = (
+    <button
+      type="button"
+      onClick={logout}
+      title={user?.email}
+      className="block w-full lg:w-auto text-left rounded-full border-2 border-ink bg-white px-4 py-1.5 text-[14px] font-semibold
+                 shadow-[2px_2px_0_0_var(--color-ink)] transition-all hover:bg-pig
+                 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
+    >
+      ออกจากระบบ
+    </button>
+  );
 
   return (
     <header className="sticky top-0 z-50 bg-cream/95 backdrop-blur border-b-[3px] border-ink text-ink">
@@ -36,7 +47,7 @@ function Navbar() {
         </Link>
 
         {/* --- Desktop links --- */}
-        <ul className="hidden md:flex items-center gap-1">
+        <ul className="hidden lg:flex items-center gap-1">
           {links.map((link) => (
             <li key={link.to}>
               <NavLink to={link.to} end className={linkClass}>
@@ -44,6 +55,7 @@ function Navbar() {
               </NavLink>
             </li>
           ))}
+          <li className="ml-3">{logoutButton}</li>
         </ul>
 
         {/* --- Mobile menu button --- */}
@@ -53,7 +65,7 @@ function Navbar() {
           aria-expanded={open}
           aria-controls="mobile-menu"
           aria-label={open ? 'ปิดเมนู' : 'เปิดเมนู'}
-          className="md:hidden grid place-items-center w-10 h-10 bg-white border-2 border-ink rounded-xl shadow-[2px_2px_0_0_var(--color-ink)]
+          className="lg:hidden grid place-items-center w-10 h-10 bg-white border-2 border-ink rounded-xl shadow-[2px_2px_0_0_var(--color-ink)]
                      active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
         >
           <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
@@ -64,7 +76,7 @@ function Navbar() {
 
       {/* --- Mobile links --- */}
       {open && (
-        <ul id="mobile-menu" className="md:hidden flex flex-col gap-1 px-4 pb-4 sm:px-6">
+        <ul id="mobile-menu" className="lg:hidden flex flex-col gap-1 px-4 pb-4 sm:px-6">
           {links.map((link) => (
             <li key={link.to}>
               <NavLink to={link.to} end className={linkClass} onClick={() => setOpen(false)}>
@@ -72,6 +84,10 @@ function Navbar() {
               </NavLink>
             </li>
           ))}
+          <li className="mt-2 pt-3 border-t-2 border-dashed border-ink/20">
+            <p className="px-4 pb-2 text-[13px] text-ink/60 truncate">{user?.email}</p>
+            {logoutButton}
+          </li>
         </ul>
       )}
     </header>
