@@ -1,6 +1,8 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Navbar from './components/Navbar'
+import ApiStatus from './components/ApiStatus'
+import LegacyImport from './components/LegacyImport'
 
 // Each page is loaded only when visited, so the first load doesn't pull in every chart
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -18,6 +20,8 @@ function App(){
   return (
     <BrowserRouter>
       <Navbar />
+      <ApiStatus />
+      <LegacyImport />
       <Suspense fallback={<PageLoading />}>
         <Routes>
           <Route path="/" element={<Dashboard />} />
