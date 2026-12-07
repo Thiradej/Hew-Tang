@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Coin } from '../components/Doodles';
 import { useData } from '../store/useData';
+import { budgetsWithSpent, percentUsed } from '../lib/stats';
 
 const cardClass =
   'bg-white border-[3px] border-ink rounded-3xl shadow-[6px_6px_0_0_var(--color-ink)]';
@@ -11,7 +12,8 @@ function formatBaht(amount: number) {
 }
 
 function Budget() {
-  const { budgets, addBudget, updateBudgetLimit, removeBudget } = useData();
+  const { budgets: storedBudgets, expenses, addBudget, updateBudgetLimit, removeBudget } = useData();
+  const budgets = budgetsWithSpent(storedBudgets, expenses);
 
   const [form, setForm] = useState({ name: '', limit: '' });
 
@@ -26,7 +28,6 @@ function Budget() {
     addBudget({
       name: form.name,
       limit: Number(form.limit),
-      spent: 0,
       color: 'bg-cream',
     });
 
@@ -122,7 +123,7 @@ function Budget() {
             ) : (
               <div className="flex flex-col gap-5">
                 {budgets.map((b) => {
-                  const percent = Math.min(Math.round((b.spent / b.limit) * 100), 100);
+                  const percent = Math.min(percentUsed(b.spent, b.limit), 100);
                   const isFull = percent >= 100;
                   return (
                     <div key={b.id}>
@@ -153,7 +154,7 @@ function Budget() {
                       </div>
 
                       <div className="flex justify-between items-center text-[13px] text-ink/60">
-                        <span>{formatBaht(b.spent)} ใช้ไปแล้ว</span>
+                        <span>{formatBaht(b.spent)} ใช้ไปแล้วเดือนนี้</span>
                         <label className="flex items-center gap-2">
                           วงเงิน
                           <input
