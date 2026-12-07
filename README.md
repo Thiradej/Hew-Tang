@@ -63,6 +63,18 @@ All data routes require login and only return the logged-in user's records.
 | GET / POST | `/api/budgets` | `{ name, limit, color? }` |
 | PATCH / DELETE | `/api/budgets/:id` | `{ limit }` (PATCH) |
 
+## ☁️ Deploy
+
+| Part | Host | Config |
+|---|---|---|
+| Database | [Neon](https://neon.tech) (PostgreSQL) | connection string → `DATABASE_URL` |
+| API | [Render](https://render.com) | `render.yaml` Blueprint (root dir `server`) |
+| Frontend | [Vercel](https://vercel.com) | `vercel.json` rewrites `/api/*` to the Render API |
+
+The `/api` rewrite keeps the API on the same origin as the app, so the login cookie
+works on every browser (including iOS Safari). If Render gives the service a different
+URL, update the destination in `vercel.json`.
+
 ## 📍 Status
 
 🚧 In progress
