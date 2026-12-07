@@ -39,15 +39,23 @@ Requires PostgreSQL running locally (e.g. `brew services start postgresql@16`).
 
 ```bash
 cd server
-cp .env.example .env        # then set DATABASE_URL
+cp .env.example .env        # then set DATABASE_URL and JWT_SECRET (openssl rand -hex 32)
 createdb chop_tang
 npm install
 npm run db:migrate          # create tables
 npm run dev                 # http://localhost:3001/api/health
 ```
 
+Sessions use an httpOnly cookie, so the frontend must call the API on the same origin
+(the Vite dev proxy does this; in production, rewrite `/api/*` to the API host).
+All data routes require login and only return the logged-in user's records.
+
 | Method | Path | Body |
 |---|---|---|
+| POST | `/api/auth/register` | `{ email, password (8+ chars), name? }` |
+| POST | `/api/auth/login` | `{ email, password }` |
+| POST | `/api/auth/logout` | |
+| GET | `/api/auth/me` | |
 | GET / POST | `/api/trades` | `{ symbol, direction: "Long" \| "Short", pnl, date: "YYYY-MM-DD" }` |
 | DELETE | `/api/trades/:id` | |
 | GET / POST | `/api/expenses` | `{ label, category, amount, date: "YYYY-MM-DD" }` |

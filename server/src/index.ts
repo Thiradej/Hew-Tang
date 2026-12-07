@@ -1,26 +1,36 @@
 import 'dotenv/config';
 import express, { type ErrorRequestHandler } from 'express';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import { z } from 'zod';
 import { Prisma } from './generated/prisma/client.js';
+import { assertAuthConfig, requireAuth } from './auth.js';
+import { authRouter } from './routes/auth.js';
 import { tradesRouter } from './routes/trades.js';
 import { expensesRouter } from './routes/expenses.js';
 import { budgetsRouter } from './routes/budgets.js';
+
+assertAuthConfig();
 
 const app = express();
 const port = Number(process.env.PORT ?? 3001);
 const allowedOrigins = (process.env.CORS_ORIGIN ?? 'http://localhost:5173').split(',').map((o) => o.trim());
 
-app.use(cors({ origin: allowedOrigins }));
+// Behind a hosting proxy (Render, Railway…): trust it for client IPs and HTTPS
+if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
+
+app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use(express.json());
+app.use(cookieParser());
 
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true });
 });
 
-app.use('/api/trades', tradesRouter);
-app.use('/api/expenses', expensesRouter);
-app.use('/api/budgets', budgetsRouter);
+app.use('/api/auth', authRouter);
+app.use('/api/trades', requireAuth, tradesRouter);
+app.use('/api/expenses', requireAuth, expensesRouter);
+app.use('/api/budgets', requireAuth, budgetsRouter);
 
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'Not found' });
@@ -39,6 +49,11 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     }
     if (err.code === 'P2002') {
       res.status(409).json({ error: 'Already exists' });
+      return;
+    }
+    // Session points at a user that no longer exists
+    if (err.code === 'P2003') {
+      res.status(401).json({ error: 'Not logged in' });
       return;
     }
   }
