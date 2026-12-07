@@ -1,0 +1,25 @@
+# Render Blueprint for the backend API (server/).
+# Render dashboard → New → Blueprint → pick this repo. You'll be asked for DATABASE_URL.
+services:
+  - type: web
+    name: chop-tang-api
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: server
+    # Dev dependencies (prisma CLI, TypeScript) are needed to build
+    buildCommand: npm ci --include=dev && npm run build
+    # Apply any new database migrations, then start the API
+    startCommand: npx prisma migrate deploy && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "24"
+      - key: DATABASE_URL
+        sync: false # paste the Neon connection string when prompted
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ALLOW_REGISTRATION
+        value: "true" # change to "false" after you create your account
