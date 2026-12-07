@@ -4,6 +4,12 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  // In development, forward API calls to the local backend (server/, port 3001)
+  server: {
+    proxy: {
+      '/api': 'http://localhost:3001',
+    },
+  },
   plugins: [
     react(),
     tailwindcss(),
@@ -28,6 +34,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,jpg,svg}'],
+        // API responses must always come from the server, never the offline cache
+        navigateFallbackDenylist: [/^\/api\//],
         // Keep Google Fonts so the app still looks right offline
         runtimeCaching: [
           {
