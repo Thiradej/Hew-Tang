@@ -29,18 +29,18 @@ function TradingLog() {
   const winCount = trades.filter((t) => t.pnl >= 0).length;
   const winRate = trades.length ? Math.round((winCount / trades.length) * 100) : 0;
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!form.symbol || !form.pnl || !form.date) return;
 
-    addTrade({
+    const saved = await addTrade({
       symbol: form.symbol.toUpperCase(),
       direction: form.direction,
       pnl: Number(form.pnl),
       date: form.date,
     });
 
-    setForm({ symbol: '', direction: 'Long', pnl: '', date: form.date });
+    if (saved) setForm({ symbol: '', direction: 'Long', pnl: '', date: form.date });
   };
 
   return (
