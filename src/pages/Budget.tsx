@@ -21,17 +21,17 @@ function Budget() {
   const totalSpent = budgets.reduce((sum, b) => sum + b.spent, 0);
   const totalLeft = totalLimit - totalSpent;
 
-  const handleAddCategory = (e: FormEvent) => {
+  const handleAddCategory = async (e: FormEvent) => {
     e.preventDefault();
     if (!form.name || !form.limit) return;
 
-    addBudget({
+    const saved = await addBudget({
       name: form.name,
       limit: Number(form.limit),
       color: 'bg-cream',
     });
 
-    setForm({ name: '', limit: '' });
+    if (saved) setForm({ name: '', limit: '' });
   };
 
   return (

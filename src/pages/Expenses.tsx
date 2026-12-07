@@ -56,18 +56,18 @@ function Expenses() {
     return acc;
   }, {});
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!form.label || !form.amount || !form.date) return;
 
-    addExpense({
+    const saved = await addExpense({
       label: form.label,
       category: form.category,
       amount: Number(form.amount),
       date: form.date,
     });
 
-    setForm({ label: '', category: 'Food', amount: '', date: form.date });
+    if (saved) setForm({ label: '', category: 'Food', amount: '', date: form.date });
   };
 
   return (
