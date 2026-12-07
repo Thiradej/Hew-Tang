@@ -1,5 +1,6 @@
 // Database tables for Chop Tang.
 // Money is stored as Decimal (no floating-point rounding); dates as calendar dates.
+// Every record belongs to one user; deleting a user deletes their data.
 
 generator client {
   provider = "prisma-client"
@@ -15,28 +16,52 @@ enum Direction {
   Short
 }
 
+model User {
+  id           Int       @id @default(autoincrement())
+  email        String    @unique
+  passwordHash String
+  name         String?
+  createdAt    DateTime  @default(now())
+  trades       Trade[]
+  expenses     Expense[]
+  budgets      Budget[]
+}
+
 model Trade {
   id        Int       @id @default(autoincrement())
+  userId    Int
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   symbol    String
   direction Direction
   pnl       Decimal   @db.Decimal(14, 2)
   date      DateTime  @db.Date
   createdAt DateTime  @default(now())
+
+  @@index([userId, date])
 }
 
 model Expense {
   id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   label     String
   category  String
   amount    Decimal  @db.Decimal(14, 2)
   date      DateTime @db.Date
   createdAt DateTime @default(now())
+
+  @@index([userId, date])
 }
 
 model Budget {
   id        Int      @id @default(autoincrement())
-  name      String   @unique
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
   limit     Decimal  @db.Decimal(14, 2)
   color     String   @default("bg-cream")
   createdAt DateTime @default(now())
+
+  // Budget names only need to be unique per user
+  @@unique([userId, name])
 }
