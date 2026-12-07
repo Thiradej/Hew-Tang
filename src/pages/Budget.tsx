@@ -1,20 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Coin } from '../components/Doodles';
-
-interface BudgetCategory {
-  id: number;
-  name: string;
-  limit: number;
-  spent: number;
-  color: string;
-}
-
-const initialBudgets: BudgetCategory[] = [
-  { id: 1, name: 'Food', limit: 5000, spent: 3200, color: 'bg-tang-yellow' },
-  { id: 2, name: 'Transport', limit: 2000, spent: 1400, color: 'bg-sky' },
-  { id: 3, name: 'Investing', limit: 4000, spent: 4000, color: 'bg-pig' },
-];
+import { useData } from '../store/useData';
 
 const cardClass =
   'bg-white border-[3px] border-ink rounded-3xl shadow-[6px_6px_0_0_var(--color-ink)]';
@@ -24,7 +11,7 @@ function formatBaht(amount: number) {
 }
 
 function Budget() {
-  const [budgets, setBudgets] = useState<BudgetCategory[]>(initialBudgets);
+  const { budgets, addBudget, updateBudgetLimit, removeBudget } = useData();
 
   const [form, setForm] = useState({ name: '', limit: '' });
 
@@ -36,27 +23,14 @@ function Budget() {
     e.preventDefault();
     if (!form.name || !form.limit) return;
 
-    const newBudget: BudgetCategory = {
-      id: Date.now(),
+    addBudget({
       name: form.name,
       limit: Number(form.limit),
       spent: 0,
       color: 'bg-cream',
-    };
+    });
 
-    setBudgets([...budgets, newBudget]);
     setForm({ name: '', limit: '' });
-  };
-
-  
-  const handleLimitChange = (id: number, newLimit: number) => {
-    setBudgets(
-      budgets.map((b) => (b.id === id ? { ...b, limit: newLimit } : b)),
-    );
-  };
-
-  const handleRemove = (id: number) => {
-    setBudgets(budgets.filter((b) => b.id !== id));
   };
 
   return (
@@ -163,7 +137,7 @@ function Budget() {
                           )}
                         </span>
                         <button
-                          onClick={() => handleRemove(b.id)}
+                          onClick={() => removeBudget(b.id)}
                           aria-label={`ลบหมวด ${b.name}`}
                           className="text-ink/40 hover:text-loss transition-colors text-[13px]"
                         >
@@ -185,7 +159,7 @@ function Budget() {
                           <input
                             type="number"
                             value={b.limit}
-                            onChange={(e) => handleLimitChange(b.id, Number(e.target.value))}
+                            onChange={(e) => updateBudgetLimit(b.id, Number(e.target.value))}
                             className="w-24 bg-cream border-2 border-ink rounded-lg px-2 py-1 text-[13px]"
                           />
                         </label>
