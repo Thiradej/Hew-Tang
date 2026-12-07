@@ -1,23 +1,9 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Coin } from '../components/Doodles';
-
-type Category = 'Food' | 'Transport' | 'Investing' | 'Other';
-
-interface Expense {
-  id: number;
-  label: string;
-  category: Category;
-  amount: number;
-  date: string;
-}
-
-const initialExpenses: Expense[] = [
-  { id: 1, label: 'Lunch', category: 'Food', amount: 180, date: '28 Sep' },
-  { id: 2, label: 'BTS fare', category: 'Transport', amount: 90, date: '26 Sep' },
-  { id: 3, label: 'Index fund top-up', category: 'Investing', amount: 2000, date: '24 Sep' },
-  { id: 4, label: 'Coffee', category: 'Food', amount: 65, date: '22 Sep' },
-];
+import { useData } from '../store/useData';
+import { byDateDesc, formatDate, todayISO } from '../lib/date';
+import type { ExpenseCategory as Category } from '../types';
 
 const categoryStyles: Record<Category, string> = {
   Food: 'bg-tang-yellow',
@@ -34,20 +20,21 @@ function formatBaht(amount: number) {
 }
 
 function Expenses() {
-  const [expenses, setExpenses] = useState<Expense[]>(initialExpenses);
+  const { expenses, addExpense, removeExpense } = useData();
 
   const [form, setForm] = useState({
     label: '',
     category: 'Food' as Category,
     amount: '',
-    date: '',
+    date: todayISO(),
   });
 
   // ตัวกรอง: 'All' หรือชื่อหมวดหมู่ที่เลือก
   const [filter, setFilter] = useState<Category | 'All'>('All');
 
-  const visibleExpenses =
-    filter === 'All' ? expenses : expenses.filter((e) => e.category === filter);
+  const visibleExpenses = (
+    filter === 'All' ? [...expenses] : expenses.filter((e) => e.category === filter)
+  ).sort(byDateDesc);
 
   const totalSpent = expenses.reduce((sum, e) => sum + e.amount, 0);
 
@@ -61,20 +48,14 @@ function Expenses() {
     e.preventDefault();
     if (!form.label || !form.amount || !form.date) return;
 
-    const newExpense: Expense = {
-      id: Date.now(),
+    addExpense({
       label: form.label,
       category: form.category,
       amount: Number(form.amount),
       date: form.date,
-    };
+    });
 
-    setExpenses([newExpense, ...expenses]);
-    setForm({ label: '', category: 'Food', amount: '', date: '' });
-  };
-
-  const handleDelete = (id: number) => {
-    setExpenses(expenses.filter((e) => e.id !== id));
+    setForm({ label: '', category: 'Food', amount: '', date: form.date });
   };
 
   return (
@@ -163,8 +144,7 @@ function Expenses() {
                   วันที่
                 </label>
                 <input
-                  type="text"
-                  placeholder="เช่น 5 Oct"
+                  type="date"
                   value={form.date}
                   onChange={(e) => setForm({ ...form, date: e.target.value })}
                   className="w-full bg-cream border-2 border-ink rounded-xl px-3 py-2 text-[14px]"
@@ -225,7 +205,7 @@ function Expenses() {
                       <div>
                         <p className="font-semibold">{expense.label}</p>
                         <p className="text-[12px] text-ink/55">
-                          {expense.category} · {expense.date}
+                          {expense.category} · {formatDate(expense.date)}
                         </p>
                       </div>
                     </div>
@@ -234,7 +214,7 @@ function Expenses() {
                         -{formatBaht(expense.amount)}
                       </span>
                       <button
-                        onClick={() => handleDelete(expense.id)}
+                        onClick={() => removeExpense(expense.id)}
                         aria-label={`ลบ ${expense.label}`}
                         className="text-ink/40 hover:text-loss transition-colors"
                       >

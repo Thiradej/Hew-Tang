@@ -1,23 +1,9 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Coin } from '../components/Doodles';
-
-type Direction = 'Long' | 'Short';
-
-interface Trade {
-  id: number;
-  symbol: string;
-  direction: Direction;
-  pnl: number;
-  date: string;
-}
-
-const initialTrades: Trade[] = [
-  { id: 1, symbol: 'XAUUSD', direction: 'Long', pnl: 1250, date: '28 Sep' },
-  { id: 2, symbol: 'BTCUSD', direction: 'Short', pnl: -420, date: '27 Sep' },
-  { id: 3, symbol: 'EURUSD', direction: 'Long', pnl: 310, date: '25 Sep' },
-  { id: 4, symbol: 'GBPJPY', direction: 'Short', pnl: 180, date: '22 Sep' },
-];
+import { useData } from '../store/useData';
+import { byDateDesc, formatDate, todayISO } from '../lib/date';
+import type { Direction } from '../types';
 
 const cardClass =
     'bg-white border-[3px] border-ink rounded-3xl shadow-[6px_6px_0_0_var(--color-ink)]';
@@ -29,15 +15,16 @@ function formatBaht(amount: number, withSign = false) {
 
 function TradingLog() {
 
-  const [trades, setTrades] = useState<Trade[]>(initialTrades);
+  const { trades, addTrade, removeTrade } = useData();
 
   const [form, setForm] = useState({
     symbol: '',
     direction: 'Long' as Direction,
     pnl: '',
-    date: '',
+    date: todayISO(),
   });
 
+  const sortedTrades = [...trades].sort(byDateDesc);
   const totalPnl = trades.reduce((sum, t) => sum + t.pnl, 0);
   const winCount = trades.filter((t) => t.pnl >= 0).length;
   const winRate = trades.length ? Math.round((winCount / trades.length) * 100) : 0;
@@ -46,17 +33,14 @@ function TradingLog() {
     e.preventDefault();
     if (!form.symbol || !form.pnl || !form.date) return;
 
-    const newTrade: Trade = {
-      id: Date.now(),
+    addTrade({
       symbol: form.symbol.toUpperCase(),
       direction: form.direction,
       pnl: Number(form.pnl),
       date: form.date,
-    };
+    });
 
-    setTrades([newTrade, ...trades]);
-
-    setForm({ symbol: '', direction: 'Long', pnl: '', date: '' });
+    setForm({ symbol: '', direction: 'Long', pnl: '', date: form.date });
   };
 
   return (
@@ -142,8 +126,7 @@ function TradingLog() {
                   วันที่
                 </label>
                 <input
-                  type="text"
-                  placeholder="เช่น 5 Oct"
+                  type="date"
                   value={form.date}
                   onChange={(e) => setForm({ ...form, date: e.target.value })}
                   className="w-full bg-cream border-2 border-ink rounded-xl px-3 py-2 text-[14px]"
@@ -172,7 +155,7 @@ function TradingLog() {
               </div>
             ) : (
               <ul className="flex flex-col divide-y-2 divide-dashed divide-ink/10">
-                {trades.map((trade) => (
+                {sortedTrades.map((trade) => (
                   <li
                     key={trade.id}
                     className="flex justify-between items-center gap-3 py-3 px-2 -mx-2 rounded-2xl transition-colors hover:bg-cream"
@@ -188,15 +171,24 @@ function TradingLog() {
                           {trade.direction}
                         </span>
                       </p>
-                      <p className="text-[12px] text-ink/55">{trade.date}</p>
+                      <p className="text-[12px] text-ink/55">{formatDate(trade.date)}</p>
                     </div>
-                    <span
-                      className={`font-display text-[16px] font-semibold ${
-                        trade.pnl >= 0 ? 'text-gain' : 'text-loss'
-                      }`}
-                    >
-                      {formatBaht(trade.pnl, true)}
-                    </span>
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={`font-display text-[16px] font-semibold ${
+                          trade.pnl >= 0 ? 'text-gain' : 'text-loss'
+                        }`}
+                      >
+                        {formatBaht(trade.pnl, true)}
+                      </span>
+                      <button
+                        onClick={() => removeTrade(trade.id)}
+                        aria-label={`ลบ ${trade.symbol}`}
+                        className="text-ink/40 hover:text-loss transition-colors"
+                      >
+                        ✕
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>
