@@ -1,0 +1,42 @@
+// Database tables for Chop Tang.
+// Money is stored as Decimal (no floating-point rounding); dates as calendar dates.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Direction {
+  Long
+  Short
+}
+
+model Trade {
+  id        Int       @id @default(autoincrement())
+  symbol    String
+  direction Direction
+  pnl       Decimal   @db.Decimal(14, 2)
+  date      DateTime  @db.Date
+  createdAt DateTime  @default(now())
+}
+
+model Expense {
+  id        Int      @id @default(autoincrement())
+  label     String
+  category  String
+  amount    Decimal  @db.Decimal(14, 2)
+  date      DateTime @db.Date
+  createdAt DateTime @default(now())
+}
+
+model Budget {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  limit     Decimal  @db.Decimal(14, 2)
+  color     String   @default("bg-cream")
+  createdAt DateTime @default(now())
+}
