@@ -1,5 +1,9 @@
 import { useState, type FormEvent } from 'react'
+import { Link, Navigate, useLocation } from 'react-router-dom'
+import axios from 'axios'
 import logo from '../assets/logo.jpg'
+import { useAuth } from '../auth/useAuth'
+import { errorMessage } from '../lib/api'
 
 function Coin({ className = '' }: { className?: string }) {
     return (
@@ -45,14 +49,43 @@ const inputClass =
     'focus:outline-none focus:bg-white focus:-translate-y-0.5 focus:shadow-[4px_5px_0_0_var(--color-ink)] ' +
     'focus:ring-4 focus:ring-tang-yellow/60'
 
+function authErrorMessage(err: unknown, isRegister: boolean) {
+    if (axios.isAxiosError(err)) {
+        const status = err.response?.status
+        if (status === 401) return 'อีเมลหรือรหัสผ่านไม่ถูกต้อง'
+        if (status === 409 && isRegister) return 'อีเมลนี้มีบัญชีอยู่แล้ว ลองเข้าสู่ระบบแทน'
+        if (status === 403) return 'ตอนนี้ปิดรับสมัครสมาชิกแล้ว'
+    }
+    return errorMessage(err)
+}
+
+// Serves both /login and /register
 export default function Login() {
+    const { status, login, register } = useAuth()
+    const location = useLocation()
+    const isRegister = location.pathname === '/register'
+    // Page the user was sent away from, so we can return there after login
+    const from = (location.state as { from?: string } | null)?.from ?? '/'
+
     const [loading, setLoading] = useState(false)
     const [showPassword, setShowPassword] = useState(false)
+    const [email, setEmail] = useState('')
+    const [password, setPassword] = useState('')
+    const [error, setError] = useState<string | null>(null)
 
-    function handleSubmit(e: FormEvent) {
+    if (status === 'signedIn') return <Navigate to={from} replace />
+
+    async function handleSubmit(e: FormEvent) {
         e.preventDefault()
         setLoading(true)
-        setTimeout(() => setLoading(false), 1500)
+        setError(null)
+        try {
+            await (isRegister ? register : login)(email, password)
+        } catch (err) {
+            setError(authErrorMessage(err, isRegister))
+        } finally {
+            setLoading(false)
+        }
     }
 
     return (
@@ -125,7 +158,7 @@ export default function Login() {
                         <img src={logo} alt="Chop Tang logo" className="w-full h-full object-cover scale-[1.28]" />
                     </div>
                     <span className="-rotate-3 bg-pig border-2 border-ink rounded-full px-3 py-0.5 text-[13px] font-semibold text-ink shadow-[2px_2px_0_0_var(--color-ink)]">
-                        Welcome back!
+                        {isRegister ? 'Nice to meet you!' : 'Welcome back!'}
                     </span>
                     <div>
                         <h1
@@ -136,7 +169,9 @@ export default function Login() {
                             ชอบตัง
                         </h1>
                         <p className="font-display text-[15px] font-medium tracking-[0.25em] text-ring">CHOP-TANG</p>
-                        <p className="mt-2 text-[16px] text-ink/70">Log in to keep your money moving.</p>
+                        <p className="mt-2 text-[16px] text-ink/70">
+                            {isRegister ? 'Create an account to start tracking.' : 'Log in to keep your money moving.'}
+                        </p>
                     </div>
                 </div>
 
@@ -162,20 +197,17 @@ export default function Login() {
                                 required
                                 autoComplete="email"
                                 placeholder="name@company.com"
+                                value={email}
+                                onChange={(e) => setEmail(e.target.value)}
                                 className={inputClass}
                             />
                         </div>
                     </div>
 
                     <div className="flex flex-col gap-1.5">
-                        <div className="flex justify-between items-center">
-                            <label htmlFor="password" className="text-[14px] font-semibold text-ink">
-                                Password
-                            </label>
-                            <a href="#" className="text-[14px] font-medium text-ring hover:text-tang-orange transition-colors">
-                                Forgot password?
-                            </a>
-                        </div>
+                        <label htmlFor="password" className="text-[14px] font-semibold text-ink">
+                            Password
+                        </label>
                         <div className="relative">
                             <svg
                                 viewBox="0 0 24 24"
@@ -190,8 +222,11 @@ export default function Login() {
                                 id="password"
                                 type={showPassword ? 'text' : 'password'}
                                 required
-                                autoComplete="current-password"
-                                placeholder="••••••••"
+                                autoComplete={isRegister ? 'new-password' : 'current-password'}
+                                minLength={isRegister ? 8 : undefined}
+                                placeholder={isRegister ? 'อย่างน้อย 8 ตัวอักษร' : '••••••••'}
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
                                 className={`${inputClass} pr-12`}
                             />
                             <button
@@ -215,6 +250,12 @@ export default function Login() {
                         </div>
                     </div>
 
+                    {error && (
+                        <p role="alert" className="bg-pig/60 border-2 border-ink rounded-2xl px-4 py-2.5 text-[14px] font-semibold text-ink">
+                            {error}
+                        </p>
+                    )}
+
                     <button
                         type="submit"
                         disabled={loading}
@@ -230,6 +271,8 @@ export default function Login() {
                                 <Coin className="w-7 h-7 motion-safe:animate-coin-flip" />
                                 <span>Counting coins…</span>
                             </>
+                        ) : isRegister ? (
+                            'Sign Up'
                         ) : (
                             'Log In'
                         )}
@@ -245,13 +288,15 @@ export default function Login() {
 
                 {/* Footer link */}
                 <div className="text-center text-[16px] text-ink/70">
-                    Don't have an account?{' '}
-                    <a
-                        href="#"
+                    {isRegister ? 'Already have an account?' : "Don't have an account?"}{' '}
+                    <Link
+                        to={isRegister ? '/login' : '/register'}
+                        state={location.state}
+                        onClick={() => setError(null)}
                         className="font-semibold text-ring underline decoration-wavy decoration-tang-orange underline-offset-4 hover:text-tang-orange transition-colors"
                     >
-                        Sign up
-                    </a>
+                        {isRegister ? 'Log in' : 'Sign up'}
+                    </Link>
                 </div>
             </section>
         </div>
