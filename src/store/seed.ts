@@ -19,7 +19,7 @@ export const seedExpenses: Expense[] = [
 ];
 
 export const seedBudgets: BudgetCategory[] = [
-  { id: 1, name: 'Food', limit: 5000, spent: 3200, color: 'bg-tang-yellow' },
-  { id: 2, name: 'Transport', limit: 2000, spent: 1400, color: 'bg-sky' },
-  { id: 3, name: 'Investing', limit: 4000, spent: 4000, color: 'bg-pig' },
+  { id: 1, name: 'Food', limit: 5000, color: 'bg-tang-yellow' },
+  { id: 2, name: 'Transport', limit: 2000, color: 'bg-sky' },
+  { id: 3, name: 'Investing', limit: 4000, color: 'bg-pig' },
 ];

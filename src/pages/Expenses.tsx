@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import { Coin } from '../components/Doodles';
 import { useData } from '../store/useData';
 import { byDateDesc, formatDate, todayISO } from '../lib/date';
-import type { ExpenseCategory as Category } from '../types';
+import { DEFAULT_EXPENSE_CATEGORIES, type ExpenseCategory as Category } from '../types';
 
 const categoryStyles: Record<Category, string> = {
   Food: 'bg-tang-yellow',
@@ -20,7 +20,19 @@ function formatBaht(amount: number) {
 }
 
 function Expenses() {
-  const { expenses, addExpense, removeExpense } = useData();
+  const { expenses, budgets, addExpense, removeExpense } = useData();
+
+  // Default categories plus any budget the user added, so new budgets can be tracked
+  const categories = [
+    ...DEFAULT_EXPENSE_CATEGORIES,
+    ...budgets
+      .map((b) => b.name)
+      .filter((name) => !DEFAULT_EXPENSE_CATEGORIES.some((c) => c.toLowerCase() === name.toLowerCase())),
+  ];
+  const colorOf = (category: Category) =>
+    categoryStyles[category] ??
+    budgets.find((b) => b.name.toLowerCase() === category.toLowerCase())?.color ??
+    'bg-cream';
 
   const [form, setForm] = useState({
     label: '',
@@ -80,7 +92,7 @@ function Expenses() {
           {(['Food', 'Transport', 'Investing'] as Category[]).map((cat) => (
             <div key={cat} className={`${cardClass} p-5`}>
               <p className="flex items-center gap-2 text-[13px] font-semibold text-ink/60 mb-1">
-                <span className={`w-2.5 h-2.5 rounded-full border-2 border-ink ${categoryStyles[cat]}`} />
+                <span className={`w-2.5 h-2.5 rounded-full border-2 border-ink ${colorOf(cat)}`} />
                 {cat}
               </p>
               <p className="font-display text-[20px] font-semibold">
@@ -119,10 +131,11 @@ function Expenses() {
                   }
                   className="w-full bg-cream border-2 border-ink rounded-xl px-3 py-2 text-[14px]"
                 >
-                  <option value="Food">Food</option>
-                  <option value="Transport">Transport</option>
-                  <option value="Investing">Investing</option>
-                  <option value="Other">Other</option>
+                  {categories.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -170,7 +183,7 @@ function Expenses() {
 
               {/* --- Filter chips --- */}
               <div className="flex flex-wrap gap-2">
-                {(['All', 'Food', 'Transport', 'Investing', 'Other'] as (Category | 'All')[]).map(
+                {['All', ...categories].map(
                   (option) => (
                     <button
                       key={option}
@@ -200,7 +213,7 @@ function Expenses() {
                   >
                     <div className="flex items-center gap-3">
                       <span
-                        className={`w-3 h-3 shrink-0 rounded-full border-2 border-ink ${categoryStyles[expense.category]}`}
+                        className={`w-3 h-3 shrink-0 rounded-full border-2 border-ink ${colorOf(expense.category)}`}
                       />
                       <div>
                         <p className="font-semibold">{expense.label}</p>

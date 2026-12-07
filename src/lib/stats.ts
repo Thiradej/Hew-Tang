@@ -1,0 +1,103 @@
+import type { BudgetCategory, Expense, Trade } from '../types';
+import { byDateDesc, todayISO } from './date';
+
+// '2026-09-28' -> '2026-09'
+export function monthKey(iso: string): string {
+  return iso.slice(0, 7);
+}
+
+export function inCurrentMonth<T extends { date: string }>(items: T[]): T[] {
+  const current = monthKey(todayISO());
+  return items.filter((item) => monthKey(item.date) === current);
+}
+
+function sum(values: number[]): number {
+  return values.reduce((total, v) => total + v, 0);
+}
+
+// --- Budget ---
+
+export interface BudgetWithSpent extends BudgetCategory {
+  spent: number;
+}
+
+// Spent = this month's expenses whose category matches the budget name (case-insensitive)
+export function budgetsWithSpent(budgets: BudgetCategory[], expenses: Expense[]): BudgetWithSpent[] {
+  const spentByCategory = inCurrentMonth(expenses).reduce<Record<string, number>>((acc, e) => {
+    const key = e.category.toLowerCase();
+    acc[key] = (acc[key] ?? 0) + e.amount;
+    return acc;
+  }, {});
+
+  return budgets.map((b) => ({ ...b, spent: spentByCategory[b.name.toLowerCase()] ?? 0 }));
+}
+
+export function percentUsed(spent: number, limit: number): number {
+  if (limit <= 0) return spent > 0 ? 100 : 0;
+  return Math.round((spent / limit) * 100);
+}
+
+// --- Trading ---
+
+export function tradeStats(trades: Trade[]) {
+  const pnls = trades.map((t) => t.pnl);
+  const wins = pnls.filter((p) => p >= 0);
+  const losses = pnls.filter((p) => p < 0);
+  const grossWin = sum(wins);
+  const grossLoss = Math.abs(sum(losses));
+
+  return {
+    count: trades.length,
+    totalPnl: sum(pnls),
+    winCount: wins.length,
+    lossCount: losses.length,
+    winRate: trades.length ? Math.round((wins.length / trades.length) * 100) : 0,
+    best: trades.length ? Math.max(...pnls) : 0,
+    worst: trades.length ? Math.min(...pnls) : 0,
+    avgWin: wins.length ? grossWin / wins.length : 0,
+    avgLoss: losses.length ? sum(losses) / losses.length : 0,
+    profitFactor: grossLoss === 0 ? grossWin : grossWin / grossLoss,
+    maxDrawdown: maxDrawdown(trades),
+  };
+}
+
+// Largest peak-to-trough drop of the running P&L, replaying trades oldest first
+export function maxDrawdown(trades: Trade[]): number {
+  let equity = 0;
+  let peak = 0;
+  let worstDrop = 0;
+  for (const t of [...trades].sort((a, b) => byDateDesc(b, a))) {
+    equity += t.pnl;
+    peak = Math.max(peak, equity);
+    worstDrop = Math.max(worstDrop, peak - equity);
+  }
+  return worstDrop;
+}
+
+// Running P&L for each day that had trades, e.g. [{ day: '1', pnl: 0 }, { day: '5', pnl: 1200 }]
+export function cumulativePnlByDay(trades: Trade[]): { day: string; pnl: number }[] {
+  const pnlByDay = new Map<number, number>();
+  for (const t of trades) {
+    const day = Number(t.date.slice(8, 10));
+    pnlByDay.set(day, (pnlByDay.get(day) ?? 0) + t.pnl);
+  }
+
+  const days = [...pnlByDay.keys()].sort((a, b) => a - b);
+  const points = days[0] === 1 ? [] : [{ day: '1', pnl: 0 }];
+  let running = 0;
+  for (const day of days) {
+    running += pnlByDay.get(day)!;
+    points.push({ day: String(day), pnl: running });
+  }
+  return points;
+}
+
+export function pnlBySymbol(trades: Trade[]): { symbol: string; pnl: number }[] {
+  const totals = trades.reduce<Record<string, number>>((acc, t) => {
+    acc[t.symbol] = (acc[t.symbol] ?? 0) + t.pnl;
+    return acc;
+  }, {});
+  return Object.entries(totals)
+    .map(([symbol, pnl]) => ({ symbol, pnl }))
+    .sort((a, b) => b.pnl - a.pnl);
+}
