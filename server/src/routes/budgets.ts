@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../db.js';
+import { currentUserId } from '../auth.js';
 import type { Budget } from '../generated/prisma/client.js';
 
 const budgetInput = z.object({
@@ -26,25 +27,37 @@ function toJson(b: Budget) {
 export const budgetsRouter = Router();
 
 budgetsRouter.get('/', async (_req, res) => {
-  const budgets = await prisma.budget.findMany({ orderBy: { id: 'asc' } });
+  const budgets = await prisma.budget.findMany({
+    where: { userId: currentUserId(res) },
+    orderBy: { id: 'asc' },
+  });
   res.json(budgets.map(toJson));
 });
 
 budgetsRouter.post('/', async (req, res) => {
   const input = budgetInput.parse(req.body);
-  const budget = await prisma.budget.create({ data: input });
+  const budget = await prisma.budget.create({ data: { ...input, userId: currentUserId(res) } });
   res.status(201).json(toJson(budget));
 });
 
 budgetsRouter.patch('/:id', async (req, res) => {
   const id = z.coerce.number().int().parse(req.params.id);
   const { limit } = limitInput.parse(req.body);
-  const budget = await prisma.budget.update({ where: { id }, data: { limit } });
-  res.json(toJson(budget));
+  const where = { id, userId: currentUserId(res) };
+  const { count } = await prisma.budget.updateMany({ where, data: { limit } });
+  if (count === 0) {
+    res.status(404).json({ error: 'Not found' });
+    return;
+  }
+  res.json(toJson(await prisma.budget.findFirstOrThrow({ where })));
 });
 
 budgetsRouter.delete('/:id', async (req, res) => {
   const id = z.coerce.number().int().parse(req.params.id);
-  await prisma.budget.delete({ where: { id } });
+  const { count } = await prisma.budget.deleteMany({ where: { id, userId: currentUserId(res) } });
+  if (count === 0) {
+    res.status(404).json({ error: 'Not found' });
+    return;
+  }
   res.status(204).end();
 });
