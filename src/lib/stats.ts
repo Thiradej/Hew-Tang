@@ -101,3 +101,57 @@ export function pnlBySymbol(trades: Trade[]): { symbol: string; pnl: number }[] 
     .map(([symbol, pnl]) => ({ symbol, pnl }))
     .sort((a, b) => b.pnl - a.pnl);
 }
+
+// --- Periods ---
+
+// Month key of the month before `key`: '2026-01' -> '2025-12'
+export function previousMonthKey(key: string): string {
+  const [y, m] = key.split('-').map(Number);
+  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+}
+
+export function inMonth<T extends { date: string }>(items: T[], key: string): T[] {
+  return items.filter((item) => monthKey(item.date) === key);
+}
+
+export function onOrAfter<T extends { date: string }>(items: T[], isoDate: string): T[] {
+  return items.filter((item) => item.date >= isoDate);
+}
+
+// Running P&L per trading date, oldest first, e.g. [{ date: '2026-12-01', pnl: 400 }, ...]
+export function cumulativePnlByDate(trades: Trade[]): { date: string; pnl: number }[] {
+  const byDate = new Map<string, number>();
+  for (const t of trades) byDate.set(t.date, (byDate.get(t.date) ?? 0) + t.pnl);
+  let running = 0;
+  return [...byDate.keys()].sort().map((date) => {
+    running += byDate.get(date)!;
+    return { date, pnl: running };
+  });
+}
+
+export const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+
+// Monday = 0 … Sunday = 6
+export function weekdayIndex(iso: string): number {
+  return (new Date(`${iso}T00:00:00`).getDay() + 6) % 7;
+}
+
+// Total P&L and trade count for each weekday, Monday first
+export function pnlByWeekday(trades: Trade[]): { day: (typeof WEEKDAYS)[number]; pnl: number; count: number }[] {
+  const rows = WEEKDAYS.map((day) => ({ day, pnl: 0, count: 0 }));
+  for (const t of trades) {
+    const row = rows[weekdayIndex(t.date)];
+    row.pnl += t.pnl;
+    row.count += 1;
+  }
+  return rows;
+}
+
+// Expenses per category, e.g. { food: 1200 } (lower-case keys)
+export function spentByCategory(expenses: Expense[]): Record<string, number> {
+  return expenses.reduce<Record<string, number>>((acc, e) => {
+    const key = e.category.toLowerCase();
+    acc[key] = (acc[key] ?? 0) + e.amount;
+    return acc;
+  }, {});
+}

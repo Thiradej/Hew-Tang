@@ -1,474 +1,416 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from 'recharts';
-import logo from '../assets/logo.jpg';
-import { Coin, Star } from '../components/Doodles';
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { useAuth } from '../auth/useAuth';
 import { useData } from '../store/useData';
-import { formatDate } from '../lib/date';
+import { EmptyState, Page, PageHeader, SectionTitle, StatStrip } from '../components/Page';
+import { AlertIcon, PlusIcon } from '../components/icons';
+import { daysAgoISO, formatDate, todayISO } from '../lib/date';
+import { formatBaht, pnlColor } from '../lib/format';
+import { buildInsights, type Insight } from '../lib/insights';
 import {
   budgetsWithSpent,
-  cumulativePnlByDay,
-  inCurrentMonth,
+  cumulativePnlByDate,
+  inMonth,
+  monthKey,
+  onOrAfter,
   percentUsed,
+  previousMonthKey,
   tradeStats,
 } from '../lib/stats';
+import { buttonPrimary, buttonSecondary, card } from '../lib/ui';
 
-// Recharts draws SVG, so it needs raw hex values instead of Tailwind classes
-const INK = '#0E3E66';
-const ORANGE = '#F46A43';
-const YELLOW = '#FEC969';
+// Recharts draws SVG, so it needs raw color values instead of Tailwind classes
+const NAVY = '#102A4C';
+const SLATE_500 = '#64748B';
+const GRID = '#EEF2F6';
 
-const cardClass =
-  'bg-white border-[3px] border-ink rounded-3xl shadow-[6px_6px_0_0_var(--color-ink)]';
+type Range = '1M' | '3M' | 'All';
 
-function formatBaht(amount: number, withSign = false) {
-  const sign = amount < 0 ? '-' : withSign ? '+' : '';
-  return `${sign}฿${Math.abs(amount).toLocaleString()}`;
-}
-
-// Staggered pop-in: each section starts a little after the previous one
-function entrance(index: number): CSSProperties {
-  return { animationDelay: `${index * 80}ms` };
+function greeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 18) return 'Good afternoon';
+  return 'Good evening';
 }
 
 function Dashboard() {
+  const { user } = useAuth();
   const { trades, expenses, budgets } = useData();
+  const [range, setRange] = useState<Range>('1M');
 
-  // Everything on this page is for the current calendar month, except win rate (all trades)
-  const monthTrades = inCurrentMonth(trades);
-  const monthExpenses = inCurrentMonth(expenses);
-  const monthName = new Date().toLocaleDateString('en-GB', { month: 'long' });
-  const monthlyPnl = cumulativePnlByDay(monthTrades);
+  const thisMonth = monthKey(todayISO());
+  const lastMonth = previousMonthKey(thisMonth);
+  const monthTrades = inMonth(trades, thisMonth);
+  const monthExpenses = inMonth(expenses, thisMonth);
 
-  const monthlyChange = tradeStats(monthTrades).totalPnl;
-  const isPositive = monthlyChange >= 0;
-  const monthlySpent = monthExpenses.reduce((sum, e) => sum + e.amount, 0);
-  const netThisMonth = monthlyChange - monthlySpent;
-  const winRate = tradeStats(trades).winRate;
+  const stats = tradeStats(monthTrades);
+  const monthSpent = monthExpenses.reduce((sum, e) => sum + e.amount, 0);
+  const net = stats.totalPnl - monthSpent;
 
-  const budgetCategories = budgetsWithSpent(budgets, expenses);
-  const totalSpent = budgetCategories.reduce((sum, c) => sum + c.spent, 0);
-  const totalLimit = budgetCategories.reduce((sum, c) => sum + c.limit, 0);
+  const lastNet =
+    tradeStats(inMonth(trades, lastMonth)).totalPnl -
+    inMonth(expenses, lastMonth).reduce((sum, e) => sum + e.amount, 0);
+  const netChange = lastNet !== 0 ? Math.round(((net - lastNet) / Math.abs(lastNet)) * 100) : null;
+
+  const budgetRows = budgetsWithSpent(budgets, expenses);
+  const totalLimit = budgetRows.reduce((sum, b) => sum + b.limit, 0);
+  const totalSpent = budgetRows.reduce((sum, b) => sum + b.spent, 0);
   const budgetUsed = percentUsed(totalSpent, totalLimit);
-  const leftToSpend = totalLimit - totalSpent;
+  const fullBudgets = budgetRows.filter((b) => b.limit > 0 && b.spent >= b.limit);
 
-  const recentActivity = [
+  const chartTrades = range === '1M' ? monthTrades : range === '3M' ? onOrAfter(trades, daysAgoISO(90)) : trades;
+  const chartData = cumulativePnlByDate(chartTrades).map((p) => ({ ...p, label: formatDate(p.date) }));
+  const chartTotal = chartData.at(-1)?.pnl ?? 0;
+  const sparkline = cumulativePnlByDate(monthTrades);
+
+  const insights = buildInsights(trades, expenses, budgets);
+
+  const recent = [
     ...trades.map((t) => ({
-      id: `trade-${t.id}`,
-      type: 'trade',
-      label: `${t.symbol} ${t.direction}`,
+      id: `t-${t.id}`,
+      isTrade: true,
+      label: `${t.symbol} · ${t.direction}`,
+      meta: 'Trade',
       amount: t.pnl,
       date: t.date,
     })),
     ...expenses.map((e) => ({
-      id: `expense-${e.id}`,
-      type: 'expense',
+      id: `e-${e.id}`,
+      isTrade: false,
       label: e.label,
+      meta: e.category,
       amount: -e.amount,
       date: e.date,
     })),
   ]
     .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, 5);
+    .slice(0, 6);
+
+  const firstName = user?.name?.split(' ')[0];
+  const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-cream text-ink px-4 py-8 sm:px-6 md:px-12 md:py-10">
-      {/* Background */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 opacity-[0.08] bg-[radial-gradient(var(--color-ink)_1.2px,transparent_1.2px)] bg-size-[22px_22px]"
+    <Page>
+      <PageHeader
+        eyebrow={today}
+        title={firstName ? `${greeting()}, ${firstName}` : greeting()}
+        actions={
+          <>
+            <Link to="/expenses" className={buttonSecondary}>
+              Add expense
+            </Link>
+            <Link to="/trading-log" className={buttonPrimary}>
+              <PlusIcon />
+              Log trade
+            </Link>
+          </>
+        }
       />
-      <div aria-hidden="true" className="absolute -top-40 -left-32 w-[28rem] h-[28rem] rounded-full bg-sky/40 blur-3xl" />
-      <div aria-hidden="true" className="absolute top-1/2 -right-40 w-[32rem] h-[32rem] rounded-full bg-pig/40 blur-3xl" />
 
-      <div className="relative max-w-6xl mx-auto">
-        {/* --- Header --- */}
-        <header
-          className="relative flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8 motion-safe:animate-card-entrance"
-          style={entrance(0)}
-        >
-          <div className="flex items-center gap-4">
-            <div className="shrink-0 w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border-[3px] border-ink bg-cream shadow-[4px_4px_0_0_var(--color-ink)] motion-safe:animate-bob">
-              <img src={logo} alt="Chop Tang logo" className="w-full h-full object-cover scale-[1.28]" />
-            </div>
-            <div>
-              <span className="inline-block -rotate-2 bg-sky border-2 border-ink rounded-full px-3 py-0.5 text-[12px] font-semibold shadow-[2px_2px_0_0_var(--color-ink)]">
-                {monthName} recap
-              </span>
-              <h1 className="mt-1 font-display text-[34px] sm:text-[40px] leading-tight font-semibold text-ink">
-                Dashboard
-              </h1>
-              <p className="text-[15px] text-ink/60">Here's how your money is moving this month.</p>
-            </div>
-          </div>
-
-          <div className="flex gap-3">
-            <Link
-              to="/expenses"
-              className="flex-1 md:flex-none text-center bg-white border-[3px] border-ink rounded-2xl px-5 py-2.5 font-display font-medium
-                         shadow-[3px_3px_0_0_var(--color-ink)] transition-all hover:-translate-y-0.5 hover:shadow-[4px_5px_0_0_var(--color-ink)]
-                         active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
-            >
-              + Add expense
-            </Link>
-            <Link
-              to="/trading-log"
-              className="flex-1 md:flex-none text-center bg-linear-to-b from-tang-yellow to-tang-orange border-[3px] border-ink rounded-2xl px-5 py-2.5
-                         font-display font-semibold text-ink-deep shadow-[3px_3px_0_0_var(--color-ink)] transition-all
-                         hover:-translate-y-0.5 hover:shadow-[4px_5px_0_0_var(--color-ink)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
-            >
-              + Log a trade
-            </Link>
-          </div>
-
-          <Star className="hidden md:block absolute -top-2 left-[42%] w-7 motion-safe:animate-twinkle" />
-          <Coin className="hidden md:block absolute top-6 left-[52%] w-9 motion-safe:animate-float" />
-        </header>
-
-        {/* --- Summary Cards --- */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
-          <SummaryCard
-            label="Net This Month"
-            value={formatBaht(netThisMonth, true)}
-            icon={<WalletIcon />}
-            highlight
-            hint="Trading P&L minus expenses"
-            style={entrance(1)}
-          />
-          <SummaryCard
-            label="Monthly P&L"
-            value={formatBaht(monthlyChange, true)}
-            valueColor={isPositive ? 'text-gain' : 'text-loss'}
-            icon={<TrendIcon />}
-            iconBg="bg-sky"
-            hint={isPositive ? 'Nice! You\'re in the green' : 'Rough month, hang in there'}
-            style={entrance(2)}
-          />
-          <SummaryCard
-            label="Win Rate"
-            value={`${winRate}%`}
-            icon={<TargetIcon />}
-            iconBg="bg-pig"
-            progress={winRate}
-            progressColor="bg-pig"
-            style={entrance(3)}
-          />
-          <SummaryCard
-            label="Budget Used"
-            value={`${budgetUsed}%`}
-            icon={<PieIcon />}
-            iconBg="bg-tang-yellow"
-            progress={budgetUsed}
-            progressColor={budgetUsed >= 100 ? 'bg-loss' : 'bg-tang-yellow'}
-            style={entrance(4)}
-          />
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* --- Chart --- */}
-          <section
-            className={`lg:col-span-2 flex flex-col p-5 sm:p-6 ${cardClass} motion-safe:animate-card-entrance`}
-            style={entrance(5)}
-          >
-            <div className="flex flex-wrap justify-between items-start gap-3 mb-4">
+      {/* --- Net this month + budget ring --- */}
+      <div className="grid gap-6 lg:grid-cols-5">
+        <section className="lg:col-span-3 rounded-2xl bg-navy text-white p-6 flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <p className="text-[13px] text-white/70">Net this month</p>
+            <p className="mt-1.5 text-[40px] sm:text-[44px] leading-none font-semibold tracking-tight">
+              {formatBaht(net, true)}
+            </p>
+            {netChange !== null && (
+              <p className="mt-3 inline-flex rounded-full bg-white/12 px-2.5 py-1 text-[12px]">
+                {netChange >= 0 ? '↑' : '↓'} {Math.abs(netChange)}% vs last month
+              </p>
+            )}
+            <div className="mt-5 flex gap-8">
               <div>
-                <h2 className="font-display text-[20px] font-semibold">Cumulative P&L</h2>
-                <p className="text-[14px] text-ink/55">This month, day by day</p>
+                <p className="text-[12px] text-white/70">Trading P&L</p>
+                <p className="mt-0.5 text-[17px] font-semibold">{formatBaht(stats.totalPnl, true)}</p>
               </div>
-              <span
-                className={`border-2 border-ink rounded-full px-3 py-1 font-display text-[15px] font-semibold shadow-[2px_2px_0_0_var(--color-ink)]
-                            ${isPositive ? 'bg-gain/15 text-gain' : 'bg-loss/15 text-loss'}`}
-              >
-                {formatBaht(monthlyChange, true)}
-              </span>
+              <div>
+                <p className="text-[12px] text-white/70">Spent</p>
+                <p className="mt-0.5 text-[17px] font-semibold">{formatBaht(-monthSpent)}</p>
+              </div>
             </div>
-            <div className="flex-1 min-h-[280px]">
-              {monthTrades.length === 0 ? (
-                <div className="h-full min-h-[280px] flex flex-col items-center justify-center gap-3 text-ink/50">
-                  <Coin className="w-12" />
-                  <p>No trades this month yet</p>
-                </div>
-              ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={monthlyPnl} margin={{ top: 10, right: 12, left: -8, bottom: 0 }}>
-                    <defs>
-                      <linearGradient id="pnlFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor={YELLOW} stopOpacity={0.8} />
-                        <stop offset="100%" stopColor={YELLOW} stopOpacity={0.05} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid stroke={INK} strokeOpacity={0.1} strokeDasharray="4 6" vertical={false} />
-                    <XAxis
-                      dataKey="day"
-                      tick={{ fill: INK, fillOpacity: 0.6, fontSize: 12 }}
-                      tickLine={false}
-                      axisLine={false}
-                    />
-                    <YAxis
-                      tick={{ fill: INK, fillOpacity: 0.6, fontSize: 12 }}
-                      tickFormatter={(v: number) => (v === 0 ? '฿0' : `฿${v / 1000}k`)}
-                      tickLine={false}
-                      axisLine={false}
-                      width={48}
-                    />
-                    <Tooltip
-                      cursor={{ stroke: INK, strokeWidth: 2, strokeDasharray: '4 4' }}
-                      content={({ active, payload, label }) =>
-                        active && payload?.length ? (
-                          <div className="bg-white border-2 border-ink rounded-2xl px-3 py-2 shadow-[3px_3px_0_0_var(--color-ink)]">
-                            <p className="text-[12px] text-ink/60">Day {label}</p>
-                            <p className="font-display text-[16px] font-semibold text-ink">
-                              {formatBaht(Number(payload[0].value), true)}
-                            </p>
-                          </div>
-                        ) : null
-                      }
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="pnl"
-                      stroke={ORANGE}
-                      strokeWidth={3}
-                      fill="url(#pnlFill)"
-                      dot={{ r: 4, fill: '#fff', stroke: INK, strokeWidth: 2 }}
-                      activeDot={{ r: 7, fill: YELLOW, stroke: INK, strokeWidth: 2.5 }}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              )}
+          </div>
+          {sparkline.length > 1 && (
+            <div className="h-[100px] w-full sm:w-auto sm:flex-1 sm:max-w-[320px]" aria-hidden="true">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={sparkline} margin={{ top: 4, right: 0, left: 0, bottom: 4 }}>
+                  <defs>
+                    <linearGradient id="heroFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#FFFFFF" stopOpacity={0.25} />
+                      <stop offset="100%" stopColor="#FFFFFF" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <Area type="monotone" dataKey="pnl" stroke="#FFFFFF" strokeWidth={2} fill="url(#heroFill)" dot={false} isAnimationActive={false} />
+                </AreaChart>
+              </ResponsiveContainer>
             </div>
-          </section>
+          )}
+        </section>
 
-          {/* --- Budget Overview --- */}
-          <section
-            className={`flex flex-col p-5 sm:p-6 ${cardClass} motion-safe:animate-card-entrance`}
-            style={entrance(6)}
-          >
-            <h2 className="font-display text-[20px] font-semibold">Budget by Category</h2>
-            <p className="text-[14px] text-ink/55 mb-5">How much of each limit you've used</p>
+        <section className={`${card} lg:col-span-2 p-6 flex items-center gap-5`}>
+          <BudgetRing percent={budgetUsed} />
+          <div className="min-w-0">
+            <p className="text-[12px] font-semibold tracking-wide text-slate-500 uppercase">Monthly budget</p>
+            {totalLimit > 0 ? (
+              <>
+                <p className="mt-1.5 text-[20px] font-semibold tracking-tight">
+                  {formatBaht(Math.max(totalLimit - totalSpent, 0))} left
+                </p>
+                <p className="mt-0.5 text-[13px] text-slate-500">
+                  {formatBaht(totalSpent)} of {formatBaht(totalLimit)} spent
+                </p>
+              </>
+            ) : (
+              <p className="mt-1.5 text-[14px] text-slate-500">No budget limits set yet.</p>
+            )}
+            <Link to="/budget" className="mt-2 inline-block text-[13px] font-medium text-navy hover:underline underline-offset-4">
+              Manage budgets →
+            </Link>
+          </div>
+        </section>
+      </div>
 
-            <div className="flex flex-col gap-5">
-              {budgetCategories.map((cat) => {
-                const percent = Math.min(percentUsed(cat.spent, cat.limit), 100);
-                const isFull = percent >= 100;
+      <StatStrip
+        stats={[
+          { label: 'Win rate', value: `${stats.winRate}%`, hint: `${stats.winCount} W · ${stats.lossCount} L this month` },
+          {
+            label: 'Avg win',
+            value: formatBaht(stats.avgWin, true),
+            valueClass: 'text-up',
+            hint: `Avg loss ${formatBaht(stats.avgLoss)}`,
+          },
+          { label: 'Profit factor', value: stats.profitFactor.toFixed(2), hint: 'Gross win ÷ gross loss' },
+          {
+            label: 'Max drawdown',
+            value: formatBaht(-stats.maxDrawdown),
+            valueClass: stats.maxDrawdown > 0 ? 'text-down' : '',
+            hint: 'Largest dip this month',
+          },
+        ]}
+      />
+
+      {/* --- P&L chart + budgets --- */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <section className={`${card} lg:col-span-2 p-5 sm:p-6 flex flex-col gap-4`}>
+          <SectionTitle
+            title="Cumulative P&L"
+            subtitle={chartData.length ? `${formatBaht(chartTotal, true)} in this period` : undefined}
+            action={
+              <div role="group" aria-label="Chart range" className="flex gap-0.5 rounded-lg bg-line-soft p-[3px]">
+                {(['1M', '3M', 'All'] as Range[]).map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setRange(r)}
+                    aria-pressed={range === r}
+                    className={`h-7 px-2.5 rounded-md text-[12px] font-medium ${
+                      range === r ? 'bg-white text-navy shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    {r}
+                  </button>
+                ))}
+              </div>
+            }
+          />
+          <div className="h-[260px]">
+            {chartData.length === 0 ? (
+              <EmptyState title="No trades in this period" hint="Log a trade to see your equity curve." />
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={chartData} margin={{ top: 8, right: 8, left: -4, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="pnlFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={NAVY} stopOpacity={0.16} />
+                      <stop offset="100%" stopColor={NAVY} stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid stroke={GRID} strokeDasharray="3 4" vertical={false} />
+                  <XAxis dataKey="label" tick={{ fill: SLATE_500, fontSize: 11 }} tickLine={false} axisLine={false} minTickGap={24} />
+                  <YAxis
+                    tick={{ fill: SLATE_500, fontSize: 11 }}
+                    tickFormatter={(v: number) => (Math.abs(v) >= 1000 ? `฿${v / 1000}k` : `฿${v}`)}
+                    tickLine={false}
+                    axisLine={false}
+                    width={52}
+                  />
+                  <Tooltip
+                    cursor={{ stroke: '#CBD5E1', strokeDasharray: '3 3' }}
+                    content={({ active, payload, label }) =>
+                      active && payload?.length ? (
+                        <div className="rounded-lg border border-line bg-white px-3 py-2 shadow-md">
+                          <p className="text-[12px] text-slate-500">{label}</p>
+                          <p className="text-[14px] font-semibold">{formatBaht(Number(payload[0].value), true)}</p>
+                        </div>
+                      ) : null
+                    }
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="pnl"
+                    stroke={NAVY}
+                    strokeWidth={2}
+                    fill="url(#pnlFill)"
+                    dot={false}
+                    activeDot={{ r: 5, fill: NAVY, stroke: '#FFFFFF', strokeWidth: 2 }}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        </section>
+
+        <section className={`${card} p-5 sm:p-6 flex flex-col gap-4`}>
+          <SectionTitle
+            title="Budget"
+            action={
+              <Link to="/budget" className="text-[13px] text-slate-500 hover:text-slate-900">
+                See all
+              </Link>
+            }
+          />
+          {fullBudgets.length > 0 && (
+            <p className="flex items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-[12px] font-medium text-red-700">
+              <AlertIcon className="w-3.5 h-3.5 shrink-0" />
+              {fullBudgets.length === 1
+                ? `${fullBudgets[0].name} reached its limit`
+                : `${fullBudgets.length} categories reached their limit`}
+            </p>
+          )}
+          {budgetRows.length === 0 ? (
+            <EmptyState title="No budgets yet" hint="Set monthly limits on the Budget page." />
+          ) : (
+            <div className="flex flex-col gap-3.5">
+              {budgetRows.map((b) => {
+                const pct = Math.min(percentUsed(b.spent, b.limit), 100);
+                const bar = pct >= 100 ? 'bg-down' : pct >= 80 ? 'bg-amber-500' : 'bg-navy';
                 return (
-                  <div key={cat.name}>
-                    <div className="flex justify-between items-center text-[14px] mb-1.5">
-                      <span className="flex items-center gap-2 font-semibold">
-                        <span className={`w-3 h-3 rounded-full border-2 border-ink ${cat.color}`} />
-                        {cat.name}
-                        {isFull && (
-                          <span className="rotate-3 bg-loss text-white border-2 border-ink rounded-full px-2 text-[11px] font-bold">
-                            FULL
-                          </span>
-                        )}
-                      </span>
-                      <span className="text-ink/60">
-                        {formatBaht(cat.spent)} / {formatBaht(cat.limit)}
+                  <div key={b.id}>
+                    <div className="mb-1.5 flex justify-between gap-2 text-[13px]">
+                      <span className="font-medium truncate">{b.name}</span>
+                      <span className={pct >= 100 ? 'text-red-700' : 'text-slate-500'}>
+                        {formatBaht(b.spent)} / {formatBaht(b.limit)}
                       </span>
                     </div>
-                    <div className="w-full h-4 bg-cream border-2 border-ink rounded-full overflow-hidden">
-                      <div
-                        className={`h-full rounded-full transition-[width] duration-700 ${
-                          isFull ? 'bg-loss' : cat.color
-                        } ${percent > 0 && percent < 100 ? 'border-r-2 border-ink' : ''}`}
-                        style={{ width: `${percent}%` }}
-                      />
+                    <div className="h-1.5 rounded-full bg-line-soft">
+                      <div className={`h-1.5 rounded-full ${bar} transition-[width] duration-500`} style={{ width: `${pct}%` }} />
                     </div>
                   </div>
                 );
               })}
             </div>
-
-            {/* Piggy bank callout */}
-            <div className="mt-6 flex items-center gap-3 bg-pig/35 border-2 border-dashed border-ink/40 rounded-2xl p-3">
-              <Coin className="w-10 shrink-0 motion-safe:animate-float" />
-              <div>
-                <p className="text-[13px] text-ink/70">Still in the piggy bank</p>
-                <p className="font-display text-[20px] font-semibold leading-tight">{formatBaht(leftToSpend)}</p>
-              </div>
-            </div>
-
-            <Link
-              to="/budget"
-              className="mt-auto pt-5 text-[14px] font-semibold text-ring hover:text-tang-orange transition-colors"
-            >
-              View all budgets →
-            </Link>
-          </section>
-        </div>
-
-        {/* --- Recent Activity --- */}
-        <section
-          className={`p-5 sm:p-6 mt-6 ${cardClass} motion-safe:animate-card-entrance`}
-          style={entrance(7)}
-        >
-          <div className="flex justify-between items-center mb-3">
-            <div>
-              <h2 className="font-display text-[20px] font-semibold">Recent Activity</h2>
-              <p className="text-[14px] text-ink/55">Your latest trades and expenses</p>
-            </div>
-            <Link
-              to="/trading-log"
-              className="text-[14px] font-semibold text-ring hover:text-tang-orange transition-colors"
-            >
-              View all →
-            </Link>
-          </div>
-          <ul className="flex flex-col divide-y-2 divide-dashed divide-ink/10">
-            {recentActivity.map((item) => {
-              const isTrade = item.type === 'trade';
-              return (
-                <li
-                  key={item.id}
-                  className="flex justify-between items-center gap-3 py-3 px-2 -mx-2 rounded-2xl transition-colors hover:bg-cream"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className={`shrink-0 grid place-items-center w-11 h-11 rounded-full border-2 border-ink
-                                  ${isTrade ? 'bg-sky' : 'bg-pig'}`}
-                    >
-                      {isTrade ? <TrendIcon className="w-5 h-5" /> : <WalletIcon className="w-5 h-5" />}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="font-semibold truncate">{item.label}</p>
-                      <p className="text-[12px] text-ink/55">
-                        {isTrade ? 'Trade' : 'Expense'} · {formatDate(item.date)}
-                      </p>
-                    </div>
-                  </div>
-                  <span
-                    className={`shrink-0 font-display text-[16px] font-semibold ${
-                      item.amount >= 0 ? 'text-gain' : 'text-loss'
-                    }`}
-                  >
-                    {formatBaht(item.amount, true)}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
+          )}
         </section>
       </div>
-    </div>
-  );
-}
 
-// --- Reusable small component for a summary card ---
-function SummaryCard({
-  label,
-  value,
-  icon,
-  valueColor = 'text-ink',
-  iconBg = 'bg-white',
-  highlight = false,
-  hint,
-  progress,
-  progressColor = 'bg-tang-yellow',
-  style,
-}: {
-  label: string;
-  value: string;
-  icon: ReactNode;
-  valueColor?: string;
-  iconBg?: string;
-  highlight?: boolean;
-  hint?: string;
-  progress?: number;
-  progressColor?: string;
-  style?: CSSProperties;
-}) {
-  return (
-    <div
-      style={style}
-      className={`relative overflow-hidden p-5 border-[3px] border-ink rounded-3xl shadow-[5px_5px_0_0_var(--color-ink)]
-                  transition-all duration-200 hover:-translate-y-1 hover:shadow-[6px_8px_0_0_var(--color-ink)]
-                  motion-safe:animate-card-entrance
-                  ${highlight ? 'bg-linear-to-br from-tang-yellow to-tang-orange' : 'bg-white'}`}
-    >
-      {highlight && <Coin className="absolute -right-4 -bottom-4 w-20 opacity-40 rotate-12" />}
-      <div className="relative flex items-center justify-between mb-3">
-        <p className={`text-[13px] font-semibold ${highlight ? 'text-ink-deep' : 'text-ink/60'}`}>{label}</p>
-        <span className={`grid place-items-center w-10 h-10 rounded-full border-2 border-ink ${iconBg}`}>
-          {icon}
-        </span>
+      {/* --- Insights + recent activity --- */}
+      <div className="grid gap-6 lg:grid-cols-3">
+        <section className={`${card} p-5 sm:p-6 flex flex-col gap-4`}>
+          <SectionTitle title="Insights" />
+          {insights.length === 0 ? (
+            <p className="text-[13px] text-slate-500">
+              Insights appear once you've logged a few trades and expenses this month.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-4">
+              {insights.map((insight) => (
+                <InsightRow key={insight.title} insight={insight} />
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className={`${card} lg:col-span-2 overflow-hidden`}>
+          <div className="px-5 sm:px-6 pt-5 pb-3">
+            <SectionTitle
+              title="Recent activity"
+              action={
+                <Link to="/trading-log" className="text-[13px] text-slate-500 hover:text-slate-900">
+                  View all
+                </Link>
+              }
+            />
+          </div>
+          {recent.length === 0 ? (
+            <EmptyState title="Nothing logged yet" hint="Your latest trades and expenses show up here." />
+          ) : (
+            <ul>
+              {recent.map((item) => (
+                <li key={item.id} className="flex items-center gap-3 border-t border-line-soft px-5 sm:px-6 py-3">
+                  <span
+                    className={`w-9 h-9 shrink-0 grid place-items-center rounded-xl text-[14px] font-semibold ${
+                      item.isTrade ? 'bg-navy-50 text-navy' : 'bg-slate-100 text-slate-600'
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {item.isTrade ? (item.amount >= 0 ? '↗' : '↘') : '฿'}
+                  </span>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium truncate">{item.label}</p>
+                    <p className="text-[12px] text-slate-500">
+                      {item.meta} · {formatDate(item.date)}
+                    </p>
+                  </div>
+                  <span className={`shrink-0 font-semibold ${item.isTrade ? pnlColor(item.amount) : 'text-slate-900'}`}>
+                    {formatBaht(item.amount, item.isTrade)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
-      <p className={`relative font-display text-[28px] leading-none font-semibold ${highlight ? 'text-ink-deep' : valueColor}`}>
-        {value}
-      </p>
-      {hint && (
-        <p className={`relative mt-2 text-[12px] ${highlight ? 'text-ink-deep/75' : 'text-ink/55'}`}>{hint}</p>
-      )}
-      {progress !== undefined && (
-        <div className="relative mt-3 w-full h-3 bg-cream border-2 border-ink rounded-full overflow-hidden">
-          <div className={`h-full rounded-full ${progressColor}`} style={{ width: `${Math.min(progress, 100)}%` }} />
-        </div>
-      )}
-    </div>
+    </Page>
   );
 }
 
-// --- Icons (inline SVG, drawn with the current text color) ---
-function IconBase({ className = 'w-5 h-5', children }: { className?: string; children: ReactNode }) {
+function BudgetRing({ percent }: { percent: number }) {
+  const radius = 42;
+  const circumference = 2 * Math.PI * radius;
+  const shown = Math.min(percent, 100);
+  const color = percent >= 100 ? '#DC2626' : percent >= 80 ? '#F59E0B' : NAVY;
   return (
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {children}
+    <svg width="104" height="104" viewBox="0 0 104 104" role="img" aria-label={`${percent}% of budget used`} className="shrink-0">
+      <circle cx="52" cy="52" r={radius} fill="none" stroke="#EAF0F8" strokeWidth="10" />
+      <circle
+        cx="52"
+        cy="52"
+        r={radius}
+        fill="none"
+        stroke={color}
+        strokeWidth="10"
+        strokeLinecap="round"
+        strokeDasharray={`${(shown / 100) * circumference} ${circumference}`}
+        transform="rotate(-90 52 52)"
+        className="transition-[stroke-dasharray] duration-700"
+      />
+      <text x="52" y="58" textAnchor="middle" fontSize="20" fontWeight="600" fill="#0F172A">
+        {percent}%
+      </text>
     </svg>
   );
 }
 
-function WalletIcon({ className }: { className?: string }) {
-  return (
-    <IconBase className={className}>
-      <path d="M4 7a2 2 0 0 1 2-2h11v4" />
-      <rect x="3" y="7" width="18" height="13" rx="3" />
-      <path d="M16 13.5h2" />
-    </IconBase>
-  );
-}
+const toneStyles: Record<Insight['tone'], { mark: string; className: string }> = {
+  good: { mark: '↑', className: 'bg-green-50 text-up' },
+  warn: { mark: '!', className: 'bg-amber-50 text-amber-700' },
+  info: { mark: 'i', className: 'bg-navy-50 text-navy' },
+};
 
-function TrendIcon({ className }: { className?: string }) {
+function InsightRow({ insight }: { insight: Insight }) {
+  const tone = toneStyles[insight.tone];
   return (
-    <IconBase className={className}>
-      <path d="m3 17 6-6 4 4 8-8" />
-      <path d="M15 7h6v6" />
-    </IconBase>
-  );
-}
-
-function TargetIcon({ className }: { className?: string }) {
-  return (
-    <IconBase className={className}>
-      <circle cx="12" cy="12" r="9" />
-      <circle cx="12" cy="12" r="5" />
-      <circle cx="12" cy="12" r="1" />
-    </IconBase>
-  );
-}
-
-function PieIcon({ className }: { className?: string }) {
-  return (
-    <IconBase className={className}>
-      <path d="M12 3a9 9 0 1 0 9 9h-9z" />
-      <path d="M15 3.5A9 9 0 0 1 20.5 9H15z" />
-    </IconBase>
+    <li className="flex gap-3">
+      <span className={`w-8 h-8 shrink-0 grid place-items-center rounded-lg text-[14px] font-semibold ${tone.className}`} aria-hidden="true">
+        {tone.mark}
+      </span>
+      <div>
+        <p className="text-[13px] font-medium leading-snug">{insight.title}</p>
+        <p className="mt-0.5 text-[12px] leading-snug text-slate-500">{insight.body}</p>
+      </div>
+    </li>
   );
 }
 
