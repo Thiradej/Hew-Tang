@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import logo from '../assets/logo.jpg';
+import logo from '../assets/logo-navy.png';
 import { useAuth } from '../auth/useAuth';
 import { useData } from '../store/useData';
 import { budgetsWithSpent } from '../lib/stats';
