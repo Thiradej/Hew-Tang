@@ -48,15 +48,15 @@ function TradingAnalytics() {
             Trading Analytics
           </span>
           <h1 className="mt-1 font-display text-[34px] sm:text-[40px] leading-tight font-semibold">
-            วิเคราะห์การเทรด
+            Trading Analytics
           </h1>
-          <p className="text-[15px] text-ink/60">ดูภาพรวมว่าเทรดคู่ไหนทำกำไร คู่ไหนขาดทุน</p>
+          <p className="text-[15px] text-ink/60">See which symbols make money and which lose it</p>
         </header>
 
         {stats.count === 0 ? (
           <div className={`${cardClass} flex flex-col items-center gap-3 py-14 text-ink/50`}>
             <Coin className="w-12" />
-            <p>ยังไม่มีเทรดให้วิเคราะห์ ไปบันทึกเทรดก่อนนะ</p>
+            <p>No trades to analyze yet. Log a trade first.</p>
           </div>
         ) : (
           <>
@@ -75,8 +75,8 @@ function TradingAnalytics() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* --- P&L by symbol --- */}
               <section className={`lg:col-span-2 p-5 sm:p-6 ${cardClass}`}>
-                <h2 className="font-display text-[18px] font-semibold mb-1">P&L แยกตามคู่เงิน</h2>
-                <p className="text-[14px] text-ink/55 mb-4">คู่ไหนทำกำไร คู่ไหนขาดทุน</p>
+                <h2 className="font-display text-[18px] font-semibold mb-1">P&L by Symbol</h2>
+                <p className="text-[14px] text-ink/55 mb-4">Which symbols win and which lose</p>
                 <div className="h-[280px]">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={bySymbol} margin={{ top: 10, right: 12, left: -8, bottom: 0 }}>
@@ -111,7 +111,7 @@ function TradingAnalytics() {
               {/* --- Win / Loss split --- */}
               <section className={`p-5 sm:p-6 ${cardClass}`}>
                 <h2 className="font-display text-[18px] font-semibold mb-1">Win / Loss</h2>
-                <p className="text-[14px] text-ink/55 mb-4">สัดส่วนไม้ที่ได้กำไรกับขาดทุน</p>
+                <p className="text-[14px] text-ink/55 mb-4">Share of winning and losing trades</p>
                 <div className="h-[200px]">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>

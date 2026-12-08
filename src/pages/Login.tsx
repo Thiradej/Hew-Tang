@@ -52,9 +52,9 @@ const inputClass =
 function authErrorMessage(err: unknown, isRegister: boolean) {
     if (axios.isAxiosError(err)) {
         const status = err.response?.status
-        if (status === 401) return 'อีเมลหรือรหัสผ่านไม่ถูกต้อง'
-        if (status === 409 && isRegister) return 'อีเมลนี้มีบัญชีอยู่แล้ว ลองเข้าสู่ระบบแทน'
-        if (status === 403) return 'ตอนนี้ปิดรับสมัครสมาชิกแล้ว'
+        if (status === 401) return 'Incorrect email or password.'
+        if (status === 409 && isRegister) return 'An account with this email already exists. Try logging in.'
+        if (status === 403) return 'Sign-ups are closed right now.'
     }
     return errorMessage(err)
 }
@@ -166,7 +166,7 @@ export default function Login() {
                                         bg-clip-text text-transparent [-webkit-text-stroke:2px_var(--color-ink)]
                                         drop-shadow-[3px_3px_0_var(--color-ink)] py-1"
                         >
-                            ชอบตัง
+                            Chop Tang
                         </h1>
                         <p className="font-display text-[15px] font-medium tracking-[0.25em] text-ring">CHOP-TANG</p>
                         <p className="mt-2 text-[16px] text-ink/70">
@@ -224,7 +224,7 @@ export default function Login() {
                                 required
                                 autoComplete={isRegister ? 'new-password' : 'current-password'}
                                 minLength={isRegister ? 8 : undefined}
-                                placeholder={isRegister ? 'อย่างน้อย 8 ตัวอักษร' : '••••••••'}
+                                placeholder={isRegister ? 'At least 8 characters' : '••••••••'}
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
                                 className={`${inputClass} pr-12`}

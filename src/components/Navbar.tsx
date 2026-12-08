@@ -32,7 +32,7 @@ function Navbar() {
                  shadow-[2px_2px_0_0_var(--color-ink)] transition-all hover:bg-pig
                  active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
     >
-      ออกจากระบบ
+      Log out
     </button>
   );
 
@@ -64,7 +64,7 @@ function Navbar() {
           onClick={() => setOpen(!open)}
           aria-expanded={open}
           aria-controls="mobile-menu"
-          aria-label={open ? 'ปิดเมนู' : 'เปิดเมนู'}
+          aria-label={open ? 'Close menu' : 'Open menu'}
           className="lg:hidden grid place-items-center w-10 h-10 bg-white border-2 border-ink rounded-xl shadow-[2px_2px_0_0_var(--color-ink)]
                      active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
         >
