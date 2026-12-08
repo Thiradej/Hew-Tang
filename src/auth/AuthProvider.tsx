@@ -16,7 +16,6 @@ function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('signedOut');
   };
 
-  // Is there already a valid session cookie?
   useEffect(() => {
     api.auth.me().then(
       (u) => {

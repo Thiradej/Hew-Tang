@@ -11,7 +11,6 @@ export function formatCompact(amount: number): string {
   return `${sign}${abs >= 1000 ? `${(abs / 1000).toFixed(1)}k` : Math.round(abs)}`;
 }
 
-// Text color for a gain or a loss
 export function pnlColor(amount: number): string {
   return amount < 0 ? 'text-down' : 'text-up';
 }

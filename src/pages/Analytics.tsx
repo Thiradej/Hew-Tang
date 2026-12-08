@@ -105,7 +105,6 @@ function Analytics() {
       />
 
       <div className="grid gap-6 lg:grid-cols-3 items-start">
-        {/* --- Calendar --- */}
         <section className={`${card} lg:col-span-2 p-3 sm:p-4`}>
           <div className="grid grid-cols-7 gap-1 sm:gap-1.5 pb-2 text-center text-[11px] sm:text-[12px] text-slate-500" aria-hidden="true">
             {WEEKDAYS.map((d) => (
@@ -157,7 +156,6 @@ function Analytics() {
         </section>
 
         <div className="flex flex-col gap-6">
-          {/* --- Selected day --- */}
           <section className={`${card} p-5`} aria-live="polite">
             <SectionTitle
               title={selected ? formatDate(selected) : 'Pick a day'}
@@ -192,7 +190,6 @@ function Analytics() {
             </Link>
           </section>
 
-          {/* --- By weekday (all time) --- */}
           <section className={`${card} p-5`}>
             <SectionTitle title="By weekday" subtitle="All trades" />
             {weekdays.length === 0 ? (
@@ -218,7 +215,6 @@ function Analytics() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* --- By setup --- */}
         <section className={`${card} p-5`}>
           <SectionTitle title="By setup" subtitle="Tag trades with a setup on the Trades page" />
           {setups.length === 0 ? (
@@ -247,7 +243,6 @@ function Analytics() {
           )}
         </section>
 
-        {/* --- By symbol --- */}
         <section className={`${card} p-5`}>
           <SectionTitle title="By symbol" subtitle="Top 6, all trades" />
           {symbols.length === 0 ? (

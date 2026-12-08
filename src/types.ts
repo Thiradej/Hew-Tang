@@ -1,4 +1,3 @@
-// Shared data shapes used by every page and the data store.
 // Dates are stored as ISO strings (YYYY-MM-DD) so they sort and group correctly.
 // Budget "spent" is not stored; it is calculated from expenses (see lib/stats.ts).
 

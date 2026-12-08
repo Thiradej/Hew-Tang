@@ -31,8 +31,6 @@ function cookieOptions(): CookieOptions {
   };
 }
 
-// --- Passwords ---
-
 export function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, BCRYPT_ROUNDS);
 }
@@ -43,8 +41,6 @@ const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', BCRYPT_ROUNDS);
 export function checkPassword(password: string, hash: string | undefined): Promise<boolean> {
   return bcrypt.compare(password, hash ?? DUMMY_HASH).then((ok) => ok && hash !== undefined);
 }
-
-// --- Sessions ---
 
 export async function startSession(res: Response, userId: number): Promise<void> {
   const token = await new SignJWT({})

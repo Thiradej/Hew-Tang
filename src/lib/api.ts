@@ -5,7 +5,6 @@ import type { BudgetCategory, Expense, Trade, TradeJournal, User } from '../type
 // Vite proxies /api in development; in production the host rewrites /api to the API.
 const client = axios.create({ baseURL: '/api' });
 
-// Run `handler` whenever a data request is rejected as not logged in (e.g. session expired)
 export function onUnauthorized(handler: () => void): () => void {
   const id = client.interceptors.response.use(undefined, (err) => {
     if (axios.isAxiosError(err) && err.response?.status === 401 && !err.config?.url?.startsWith('/auth/')) {
@@ -47,7 +46,6 @@ export const api = {
   },
 };
 
-// Message for the error banner
 export function errorMessage(err: unknown): string {
   if (axios.isAxiosError(err)) {
     if (!err.response) return "Can't reach the server. Check your connection and that the API is running.";

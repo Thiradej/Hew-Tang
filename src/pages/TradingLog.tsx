@@ -71,7 +71,6 @@ function TradingLog() {
         ]}
       />
 
-      {/* --- Quick add: one row on desktop --- */}
       <form onSubmit={handleSubmit} aria-label="Add a trade" className={`${card} p-4 flex flex-wrap items-end gap-3`}>
         <div className="flex-[2_1_140px]">
           <label htmlFor="symbol" className={label}>Symbol</label>
@@ -142,7 +141,6 @@ function TradingLog() {
       </form>
 
       <div className="grid gap-6 lg:grid-cols-3 items-start">
-        {/* --- Trade table --- */}
         <section className={`${card} lg:col-span-2 overflow-hidden`}>
           <div className="flex flex-wrap items-center justify-between gap-3 p-4">
             <div role="group" aria-label="Filter trades" className="flex flex-wrap gap-1.5">
@@ -221,7 +219,6 @@ function TradingLog() {
           )}
         </section>
 
-        {/* --- Journal panel: side column on desktop, bottom sheet on phones --- */}
         {selected ? (
           <JournalPanel key={selected.id} trade={selected} setups={setups} onClose={() => setSelectedId(null)} />
         ) : (
@@ -256,7 +253,6 @@ function JournalPanel({ trade, setups, onClose }: { trade: Trade; setups: string
 
   return (
     <>
-      {/* Dim the page behind the sheet on phones */}
       <div className="lg:hidden fixed inset-0 z-40 bg-slate-900/30" onClick={onClose} aria-hidden="true" />
       <aside
         aria-label={`${trade.symbol} details`}
