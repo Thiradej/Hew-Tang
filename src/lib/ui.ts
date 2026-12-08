@@ -16,7 +16,6 @@ export const input =
 
 export const label = 'block text-[12px] font-medium text-slate-500 mb-1.5';
 
-// Small pill used for filters and segmented controls
 export function chip(active: boolean): string {
   return (
     'h-8 px-3 rounded-full text-[13px] font-medium border transition-colors ' +

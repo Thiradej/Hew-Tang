@@ -93,7 +93,6 @@ function DataProvider({ children }: { children: ReactNode }) {
         setBudgets((prev) => [...prev, created]);
       }),
     updateBudgetLimit: (id, limit) => {
-      // Update the screen right away, save once typing stops
       setBudgets((prev) => prev.map((b) => (b.id === id ? { ...b, limit } : b)));
       clearTimeout(limitTimers.current.get(id));
       limitTimers.current.set(

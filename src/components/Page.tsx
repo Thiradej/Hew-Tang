@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 
-// Content column used by every signed-in page
 export function Page({ children }: { children: ReactNode }) {
   return (
     <main className="px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
@@ -39,7 +38,6 @@ export interface Stat {
   valueClass?: string;
 }
 
-// One bordered strip with the numbers side by side (stacks into a grid on phones)
 export function StatStrip({ stats }: { stats: Stat[] }) {
   return (
     // gap-px over a line-colored background draws the dividers between cells

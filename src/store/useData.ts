@@ -27,7 +27,6 @@ export interface DataStore {
 
 export const DataContext = createContext<DataStore | null>(null);
 
-// One place for every page to read and change app data
 export function useData(): DataStore {
   const store = useContext(DataContext);
   if (!store) throw new Error('useData must be used inside <DataProvider>');

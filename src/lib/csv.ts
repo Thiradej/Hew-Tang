@@ -1,4 +1,3 @@
-// Build a CSV file from rows and hand it to the browser as a download
 export function downloadCsv(filename: string, header: string[], rows: (string | number | null | undefined)[][]) {
   const escape = (value: string | number | null | undefined) => {
     const text = value == null ? '' : String(value);

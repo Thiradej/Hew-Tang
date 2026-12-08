@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 
-// Line icons drawn with the current text color
 function Icon({ className = 'w-4 h-4', children }: { className?: string; children: ReactNode }) {
   return (
     <svg

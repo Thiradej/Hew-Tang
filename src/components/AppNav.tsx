@@ -14,7 +14,6 @@ const links: { to: string; label: string; icon: ComponentType<{ className?: stri
   { to: '/budget', label: 'Budget', icon: PieIcon },
 ];
 
-// How many budgets are at or past their limit this month
 function useFullBudgetCount() {
   const { budgets, expenses } = useData();
   return budgetsWithSpent(budgets, expenses).filter((b) => b.limit > 0 && b.spent >= b.limit).length;
@@ -29,7 +28,6 @@ function Brand() {
   );
 }
 
-// Desktop: fixed-width column on the left
 export function Sidebar() {
   const { user, logout } = useAuth();
   const fullBudgets = useFullBudgetCount();
@@ -84,7 +82,6 @@ export function Sidebar() {
   );
 }
 
-// Phone and tablet: slim bar on top with the logo and log out
 export function MobileTopBar() {
   const { logout } = useAuth();
   return (
@@ -102,7 +99,6 @@ export function MobileTopBar() {
   );
 }
 
-// Phone and tablet: tab bar pinned to the bottom of the screen
 export function BottomTabs() {
   const fullBudgets = useFullBudgetCount();
   return (

@@ -20,7 +20,6 @@ function App(){
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Login />} />
-            {/* Everything else requires login */}
             <Route element={<ProtectedLayout />}>
               <Route path="/" element={<Dashboard />} />
               <Route path="/trading-log" element={<TradingLog />} />

@@ -58,7 +58,6 @@ export default function Login() {
     <div className="min-h-screen bg-canvas text-slate-900 flex items-center justify-center px-4 py-10">
         <main className="w-full max-w-[960px] grid md:grid-cols-2 bg-white border border-line rounded-3xl overflow-hidden shadow-[0_8px_32px_rgba(16,42,76,0.08)]">
 
-            {/* Brand panel (desktop) */}
             <section className="hidden md:flex flex-col justify-between gap-10 p-10 bg-navy text-white">
                 <div className="flex items-center gap-3">
                     <img src={logo} alt="" className="w-10 h-10 rounded-xl object-cover" />
@@ -85,7 +84,6 @@ export default function Login() {
                 <p className="text-[12px] text-white/60">Your data stays private to your account.</p>
             </section>
 
-            {/* Form panel */}
             <section className="flex flex-col gap-7 p-7 sm:p-10">
                 <div className="flex flex-col gap-4">
                     <img src={logo} alt="Chop Tang logo" className="md:hidden w-14 h-14 rounded-2xl object-cover" />
