@@ -1,84 +1,155 @@
 # Chop Tang
 
-A personal finance web app that combines trading P&L tracking with daily expense and budget management in one place.
+A personal finance web app that combines two things in one place: a **trading journal** (log trades, track P&L and stats) and an **expense & budget tracker** (log daily spending, set monthly budgets per category). Works on desktop and mobile, and can be installed as a PWA on a phone's home screen.
 
-## ✨ Features
+Live app: https://hew-tang.vercel.app
+API: https://chop-tang-api.onrender.com
 
-**Trading**
-- Log daily trades with strategy tags and notes
-- Automatic monthly P&L summary with an equity curve
-- Stats: win rate, average win/loss, max drawdown
+## Features
 
-**Expenses & Budget**
-- Log daily income/expenses by category
-- Set a budget per category with over-budget alerts
-- Dashboard with a full financial overview in one screen
+### Trading
+- Log trades with symbol, direction (Long/Short), P&L, date, setup, and notes
+- Filter by direction or setup, search by symbol
+- Export trades to CSV
+- Analytics page: daily P&L calendar (color-coded by profit/loss), breakdown by day-of-week, by setup, and by symbol
+- Stats: win rate, average win/loss, profit factor, max drawdown
 
-## 🛠️ Tech Stack
+### Expenses & Budget
+- Log expenses with label, category, amount, and date
+- Monthly summary vs. previous month, top spending category, daily average
+- Set a monthly limit per category, edit it inline
+- Budget status per category: On track / Spending fast / Almost full / Over limit
+- Forecasted month-end spend and remaining daily budget
+
+### Dashboard
+- Net total this month (trading P&L minus expenses) vs. last month
+- Budget usage ring, this month's trade stats
+- Cumulative P&L chart (1M / 3M / All time)
+- Auto-generated insights (category about to go over budget, fastest-spending category, best/worst trading day of week, top-performing symbol this month)
+- Recent activity feed
+
+### Account
+- Email + password login (registration is currently closed to new users)
+- One-time import of data that was previously stored only in the browser, from before the backend existed
+
+## Tech Stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | React + TypeScript + Tailwind CSS |
-| Backend | Node.js + Express |
-| Database | PostgreSQL (Prisma ORM) |
-| Charts | Recharts |
-| Design | Designed with Google Stitch |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS, React Router, Recharts, Axios |
+| PWA | vite-plugin-pwa (installable, offline font caching) |
+| Backend | Node.js, Express, Zod (request validation) |
+| Database | PostgreSQL via Prisma ORM |
+| Auth | bcrypt (password hashing) + JWT stored in an httpOnly cookie |
+| Fonts | Inter + IBM Plex Sans Thai |
 
-## 🚀 Getting Started
+## Architecture
+
+```
+Browser / phone
+      │
+      ▼
+Vercel (React frontend)  ──/api/*──▶  Render (Express API)  ──▶  Neon (PostgreSQL)
+```
+
+- Vercel serves the frontend and proxies every request starting with `/api` to the Render backend, so the auth cookie stays on the same domain as the site.
+- Render runs `prisma migrate deploy` automatically before starting, so the database schema is always up to date with the deployed code.
+- Neon is the only place data is stored permanently — if the frontend or backend redeploys, nothing is lost, because neither of them holds any data themselves.
+
+## Project Structure
+
+```
+hew-tang/
+├── src/                      # Frontend
+│   ├── pages/                Dashboard, TradingLog, Analytics, Expenses, Budget, Login
+│   ├── components/           AppNav (sidebar/bottom nav), Page, icons, ApiStatus, LegacyImport, PageLoading
+│   ├── lib/                  api (backend calls), stats (calculations), insights, format, csv, date, ui, categoryColors
+│   ├── store/                DataProvider — holds trades/expenses/budgets for the whole app
+│   ├── auth/                 AuthProvider, ProtectedLayout (guards pages that require login)
+│   └── index.css             Theme (navy)
+├── server/                   # Backend
+│   ├── src/index.ts          Express setup, CORS, error handling
+│   ├── src/auth.ts           Sessions, password hashing
+│   ├── src/routes/           auth, trades, expenses, budgets
+│   └── prisma/               schema + migrations
+├── render.yaml                Render deployment config
+└── vercel.json                Vercel deployment config + /api proxy
+```
+
+## Database Schema
+
+Every table is scoped to a `userId` — deleting a user cascades and deletes all of their data. Money amounts use `Decimal` to avoid floating-point rounding errors.
+
+| Table | Fields |
+|---|---|
+| `User` | id, email (unique), passwordHash, name, createdAt |
+| `Trade` | id, userId, symbol, direction (Long/Short), pnl, date, setup, note, createdAt |
+| `Expense` | id, userId, label, category, amount, date, createdAt |
+| `Budget` | id, userId, name (unique per user), limit, color, createdAt |
+
+## API
+
+All routes are prefixed with `/api`. Every route except `/auth/*` requires a valid session, and each user only ever sees their own data.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health` | Health check |
+| POST | `/auth/register` | Sign up (password min 8 chars; can be disabled via `ALLOW_REGISTRATION`) |
+| POST | `/auth/login`, `/auth/logout` | Log in / out |
+| GET | `/auth/me` | Get the currently logged-in user |
+| GET, POST | `/trades` | List / create trades |
+| PATCH, DELETE | `/trades/:id` | Update setup/note or delete a trade |
+| GET, POST | `/expenses` | List / create expenses |
+| DELETE | `/expenses/:id` | Delete an expense |
+| GET, POST | `/budgets` | List / create budget categories |
+| PATCH, DELETE | `/budgets/:id` | Update limit or delete a category |
+
+### Security
+- Session cookie (`ct_session`) is httpOnly, `SameSite=Lax`, HTTPS-only in production, 30-day expiry
+- Login/register rate-limited to 20 requests per 15 minutes
+- Passwords hashed with bcrypt
+- All request bodies validated with Zod
+
+## Running Locally
 
 ```bash
+# Frontend (http://localhost:5173)
 npm install
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173)
-
-### Backend API (`server/`)
-
-Requires PostgreSQL running locally (e.g. `brew services start postgresql@16`).
-
 ```bash
+# Backend (http://localhost:3001) — needs a local PostgreSQL running first
 cd server
-cp .env.example .env        # then set DATABASE_URL and JWT_SECRET (openssl rand -hex 32)
-createdb chop_tang
+cp .env.example .env     # set DATABASE_URL and JWT_SECRET (openssl rand -hex 32)
 npm install
-npm run db:migrate          # create tables
-npm run dev                 # http://localhost:3001/api/health
+npm run db:migrate
+npm run dev
 ```
 
-Sessions use an httpOnly cookie, so the frontend must call the API on the same origin
-(the Vite dev proxy does this; in production, rewrite `/api/*` to the API host).
-All data routes require login and only return the logged-in user's records.
+Other useful commands:
+- `npm run build`, `npm run lint` — build and lint the frontend
+- `cd server && npm run typecheck` — type-check the backend
+- `npm run db:studio` — open Prisma Studio to browse the database
 
-| Method | Path | Body |
-|---|---|---|
-| POST | `/api/auth/register` | `{ email, password (8+ chars), name? }` |
-| POST | `/api/auth/login` | `{ email, password }` |
-| POST | `/api/auth/logout` | |
-| GET | `/api/auth/me` | |
-| GET / POST | `/api/trades` | `{ symbol, direction: "Long" \| "Short", pnl, date: "YYYY-MM-DD" }` |
-| DELETE | `/api/trades/:id` | |
-| GET / POST | `/api/expenses` | `{ label, category, amount, date: "YYYY-MM-DD" }` |
-| DELETE | `/api/expenses/:id` | |
-| GET / POST | `/api/budgets` | `{ name, limit, color? }` |
-| PATCH / DELETE | `/api/budgets/:id` | `{ limit }` (PATCH) |
+## Deployment
 
-## ☁️ Deploy
+| Part | Where |
+|---|---|
+| Frontend | Vercel — auto-deploys on every merge to `main` |
+| Backend | Render (free tier, Singapore region) |
+| Database | Neon (PostgreSQL) |
 
-| Part | Host | Config |
-|---|---|---|
-| Database | [Neon](https://neon.tech) (PostgreSQL) | connection string → `DATABASE_URL` |
-| API | [Render](https://render.com) | `render.yaml` Blueprint (root dir `server`) |
-| Frontend | [Vercel](https://vercel.com) | `vercel.json` rewrites `/api/*` to the Render API |
+Environment variables set on Render: `DATABASE_URL`, `JWT_SECRET`, `ALLOW_REGISTRATION=false`, `NODE_ENV=production`.
 
-The `/api` rewrite keeps the API on the same origin as the app, so the login cookie
-works on every browser (including iOS Safari). If Render gives the service a different
-URL, update the destination in `vercel.json`.
+> Note: the free Render instance sleeps after 15 minutes of inactivity — the first request after that takes 30–60 seconds to wake up.
 
-## 📍 Status
+## Known Limitations
 
-🚧 In progress
+- No automated tests yet
+- No password reset flow (would need an email sending service)
+- Editing trades is limited to setup/note; the entry itself can only be added or deleted
 
-## 📄 License
+## License
 
 MIT
