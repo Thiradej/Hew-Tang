@@ -93,8 +93,8 @@ function LegacyImport() {
     <div className="bg-tang-yellow/70 border-b-2 border-ink text-ink">
       <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6 md:px-12 text-[14px]">
         <p>
-          <span className="font-semibold">พบข้อมูลเดิมในเครื่องนี้</span> เทรด {legacy.trades.length} รายการ,
-          รายจ่าย {legacy.expenses.length} รายการ จะนำเข้าฐานข้อมูลไหม?
+          <span className="font-semibold">Found data saved in this browser:</span> {legacy.trades.length} trades,{' '}
+          {legacy.expenses.length} expenses. Import them into your account?
           {error && <span className="block text-loss font-semibold">{error}</span>}
         </p>
         <div className="flex gap-2">
@@ -104,14 +104,14 @@ function LegacyImport() {
             className="bg-white border-2 border-ink rounded-full px-3 py-1 text-[13px] font-semibold shadow-[2px_2px_0_0_var(--color-ink)]
                        disabled:opacity-60 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
           >
-            {importing ? 'กำลังนำเข้า…' : 'นำเข้า'}
+            {importing ? 'Importing…' : 'Import'}
           </button>
           <button
             onClick={handleDismiss}
             disabled={importing}
             className="border-2 border-transparent rounded-full px-3 py-1 text-[13px] font-semibold text-ink/70 hover:text-ink"
           >
-            ไม่ต้อง
+            No thanks
           </button>
         </div>
       </div>
