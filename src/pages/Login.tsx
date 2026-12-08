@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import axios from 'axios'
-import logo from '../assets/logo.jpg'
+import logo from '../assets/logo-navy.png'
 import { useAuth } from '../auth/useAuth'
 import { errorMessage } from '../lib/api'
 
