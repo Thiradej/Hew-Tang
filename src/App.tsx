@@ -7,7 +7,7 @@ import PageLoading from './components/PageLoading'
 // Each page is loaded only when visited, so the first load doesn't pull in every chart
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const TradingLog = lazy(() => import("./pages/TradingLog"));
-const TradingAnalytics = lazy(() => import("./pages/TradingAnalytics"));
+const Analytics = lazy(() => import("./pages/Analytics"));
 const Expenses = lazy(() => import("./pages/Expenses"));
 const Budget = lazy(() => import("./pages/Budget"));
 const Login = lazy(() => import("./pages/Login"));
@@ -24,7 +24,7 @@ function App(){
             <Route element={<ProtectedLayout />}>
               <Route path="/" element={<Dashboard />} />
               <Route path="/trading-log" element={<TradingLog />} />
-              <Route path="/analytics" element={<TradingAnalytics />} />
+              <Route path="/analytics" element={<Analytics />} />
               <Route path="/expenses" element={<Expenses />} />
               <Route path="/budget" element={<Budget />} />
             </Route>
