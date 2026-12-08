@@ -16,7 +16,12 @@ export interface Trade {
   direction: Direction;
   pnl: number;
   date: string;
+  // Journal (optional): strategy tag such as "Breakout", and free-text notes
+  setup?: string | null;
+  note?: string | null;
 }
+
+export type TradeJournal = Pick<Trade, 'setup' | 'note'>;
 
 export const DEFAULT_EXPENSE_CATEGORIES = ['Food', 'Transport', 'Investing', 'Other'];
 
