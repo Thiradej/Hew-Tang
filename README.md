@@ -2,7 +2,7 @@
 
 A personal finance web app that combines two things in one place: a **trading journal** (log trades, track P&L and stats) and an **expense & budget tracker** (log daily spending, set monthly budgets per category). Works on desktop and mobile, and can be installed as a PWA on a phone's home screen.
 
-Live app: https://hew-tang.vercel.app
+Live app: https://chop-tang.vercel.app
 API: https://chop-tang-api.onrender.com
 
 ## Features
@@ -59,7 +59,7 @@ Vercel (React frontend)  ──/api/*──▶  Render (Express API)  ──▶ 
 ## Project Structure
 
 ```
-hew-tang/
+chop-tang/
 ├── src/                      # Frontend
 │   ├── pages/                Dashboard, TradingLog, Analytics, Expenses, Budget, Login
 │   ├── components/           AppNav (sidebar/bottom nav), Page, icons, ApiStatus, LegacyImport, PageLoading
