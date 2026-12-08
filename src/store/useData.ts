@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { BudgetCategory, Expense, Trade } from '../types';
+import type { BudgetCategory, Expense, Trade, TradeJournal } from '../types';
 
 export type LoadStatus = 'loading' | 'ready' | 'error';
 
@@ -12,6 +12,7 @@ export interface DataStore {
 
   trades: Trade[];
   addTrade: (trade: Omit<Trade, 'id'>) => Promise<boolean>;
+  updateTradeJournal: (id: number, journal: TradeJournal) => Promise<boolean>;
   removeTrade: (id: number) => Promise<boolean>;
 
   expenses: Expense[];

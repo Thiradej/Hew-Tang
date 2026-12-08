@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { BudgetCategory, Expense, Trade, User } from '../types';
+import type { BudgetCategory, Expense, Trade, TradeJournal, User } from '../types';
 
 // The login session is a cookie, so the API must be on the same origin as the page:
 // Vite proxies /api in development; in production the host rewrites /api to the API.
@@ -28,6 +28,8 @@ export const api = {
   trades: {
     list: () => client.get<Trade[]>('/trades').then((r) => r.data),
     create: (trade: Omit<Trade, 'id'>) => client.post<Trade>('/trades', trade).then((r) => r.data),
+    updateJournal: (id: number, journal: TradeJournal) =>
+      client.patch<Trade>(`/trades/${id}`, journal).then((r) => r.data),
     remove: (id: number) => client.delete(`/trades/${id}`).then(() => undefined),
   },
   expenses: {
