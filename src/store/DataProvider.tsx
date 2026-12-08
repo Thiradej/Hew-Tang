@@ -63,6 +63,11 @@ function DataProvider({ children }: { children: ReactNode }) {
         const created = await api.trades.create(trade);
         setTrades((prev) => [created, ...prev]);
       }),
+    updateTradeJournal: (id, journal) =>
+      attempt(async () => {
+        const updated = await api.trades.updateJournal(id, journal);
+        setTrades((prev) => prev.map((t) => (t.id === id ? updated : t)));
+      }),
     removeTrade: (id) =>
       attempt(async () => {
         await api.trades.remove(id);
