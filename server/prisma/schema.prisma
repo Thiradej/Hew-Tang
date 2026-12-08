@@ -35,6 +35,9 @@ model Trade {
   direction Direction
   pnl       Decimal   @db.Decimal(14, 2)
   date      DateTime  @db.Date
+  // Journal: strategy tag (e.g. "Breakout") and free-text notes, both optional
+  setup     String?
+  note      String?
   createdAt DateTime  @default(now())
 
   @@index([userId, date])
