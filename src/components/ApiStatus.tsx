@@ -7,7 +7,7 @@ function ApiStatus() {
   if (status === 'loading') {
     return (
       <div role="status" className="bg-sky/60 border-b-2 border-ink text-ink text-center text-[13px] font-semibold py-1.5">
-        กำลังโหลดข้อมูล…
+        Loading your data…
       </div>
     );
   }
@@ -24,10 +24,10 @@ function ApiStatus() {
             className="bg-white border-2 border-ink rounded-full px-3 py-0.5 text-[13px] font-semibold shadow-[2px_2px_0_0_var(--color-ink)]
                        active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
           >
-            ลองใหม่
+            Retry
           </button>
         ) : (
-          <button onClick={clearError} aria-label="ปิดข้อความ" className="text-ink/60 hover:text-ink">
+          <button onClick={clearError} aria-label="Dismiss" className="text-ink/60 hover:text-ink">
             ✕
           </button>
         )}

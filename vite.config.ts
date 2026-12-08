@@ -21,7 +21,7 @@ export default defineConfig({
         name: 'Chop Tang',
         short_name: 'Chop Tang',
         description: 'Track trading P&L, expenses and budgets in one place',
-        lang: 'th',
+        lang: 'en',
         start_url: '/',
         display: 'standalone',
         theme_color: '#F8F4E9',
