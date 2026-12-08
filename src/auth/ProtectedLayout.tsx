@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import Navbar from '../components/Navbar';
+import { BottomTabs, MobileTopBar, Sidebar } from '../components/AppNav';
 import ApiStatus from '../components/ApiStatus';
 import LegacyImport from '../components/LegacyImport';
 import PageLoading from '../components/PageLoading';
@@ -20,12 +20,19 @@ function ProtectedLayout() {
 
   return (
     <DataProvider>
-      <Navbar />
-      <ApiStatus />
-      <LegacyImport />
-      <Suspense fallback={<PageLoading />}>
-        <Outlet />
-      </Suspense>
+      <div className="min-h-screen lg:flex">
+        <Sidebar />
+        {/* Bottom padding keeps content clear of the phone tab bar */}
+        <div className="flex-1 min-w-0 pb-24 lg:pb-0">
+          <MobileTopBar />
+          <ApiStatus />
+          <LegacyImport />
+          <Suspense fallback={<PageLoading />}>
+            <Outlet />
+          </Suspense>
+        </div>
+        <BottomTabs />
+      </div>
     </DataProvider>
   );
 }

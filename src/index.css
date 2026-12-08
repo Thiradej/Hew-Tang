@@ -1,7 +1,20 @@
 @import "tailwindcss";
 
 @theme {
-  /* Chop Tang palette — sampled from the logo */
+  /* Navy theme: one brand color, cool neutrals (Tailwind slate) for everything else */
+  --color-navy: #102A4C;
+  --color-navy-hover: #1B3A66;
+  --color-navy-50: #EAF0F8;
+  --color-navy-100: #D5E0EF;
+  --color-canvas: #F6F8FB;
+  --color-line: #E3E8EF;
+  --color-line-soft: #F1F4F9;
+  --color-up: #15803D;
+  --color-down: #DC2626;
+
+  --font-sans: 'Inter', 'IBM Plex Sans Thai', system-ui, sans-serif;
+
+  /* Legacy palette — sampled from the logo (removed once every page uses the navy theme) */
   --color-cream: #F8F4E9;
   --color-ink: #0E3E66;
   --color-ink-deep: #15183B;
@@ -47,8 +60,11 @@
   }
 }
 
-body{
-  background-color: #0B0E11;
-  color: #E1E2E7;
-  font-family: 'Hanken Grotesk', system-ui, sans-serif;
+body {
+  background-color: var(--color-canvas);
+  color: #0F172A; /* slate-900 */
+  font-family: var(--font-sans);
+  /* Same-width digits so money columns line up */
+  font-feature-settings: 'tnum' 1, 'cv11' 1;
+  -webkit-font-smoothing: antialiased;
 }
