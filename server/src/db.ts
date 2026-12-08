@@ -5,9 +5,6 @@ const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 
 export const prisma = new PrismaClient({ adapter });
 
-// --- Helpers to turn database rows into the JSON shape the frontend uses ---
-
-// Date column -> 'YYYY-MM-DD'
 export function toISODate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }

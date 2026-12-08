@@ -1,7 +1,6 @@
 import { useData } from '../store/useData';
 import { AlertIcon, CloseIcon } from './icons';
 
-// Thin banner above the page: loading state and API errors
 function ApiStatus() {
   const { status, error, clearError, reload } = useData();
 

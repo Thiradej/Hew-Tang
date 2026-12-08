@@ -108,7 +108,6 @@ function Dashboard() {
         }
       />
 
-      {/* --- Net this month + budget ring --- */}
       <div className="grid gap-6 lg:grid-cols-5">
         <section className="lg:col-span-3 rounded-2xl bg-navy text-white p-6 flex flex-wrap items-end justify-between gap-6">
           <div>
@@ -191,7 +190,6 @@ function Dashboard() {
         ]}
       />
 
-      {/* --- P&L chart + budgets --- */}
       <div className="grid gap-6 lg:grid-cols-3">
         <section className={`${card} lg:col-span-2 p-5 sm:p-6 flex flex-col gap-4`}>
           <SectionTitle
@@ -305,7 +303,6 @@ function Dashboard() {
         </section>
       </div>
 
-      {/* --- Insights + recent activity --- */}
       <div className="grid gap-6 lg:grid-cols-3">
         <section className={`${card} p-5 sm:p-6 flex flex-col gap-4`}>
           <SectionTitle title="Insights" />

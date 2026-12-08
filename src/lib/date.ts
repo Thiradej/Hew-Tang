@@ -18,7 +18,6 @@ export function formatDate(iso: string): string {
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
-// Newest first
 export function byDateDesc<T extends { date: string; id: number }>(a: T, b: T): number {
   return b.date.localeCompare(a.date) || b.id - a.id;
 }

@@ -15,8 +15,6 @@ function sum(values: number[]): number {
   return values.reduce((total, v) => total + v, 0);
 }
 
-// --- Budget ---
-
 export interface BudgetWithSpent extends BudgetCategory {
   spent: number;
 }
@@ -36,8 +34,6 @@ export function percentUsed(spent: number, limit: number): number {
   if (limit <= 0) return spent > 0 ? 100 : 0;
   return Math.round((spent / limit) * 100);
 }
-
-// --- Trading ---
 
 export function tradeStats(trades: Trade[]) {
   const pnls = trades.map((t) => t.pnl);
@@ -102,8 +98,6 @@ export function pnlBySymbol(trades: Trade[]): { symbol: string; pnl: number }[] 
     .sort((a, b) => b.pnl - a.pnl);
 }
 
-// --- Periods ---
-
 // Month key of the month before `key`: '2026-01' -> '2025-12'
 export function previousMonthKey(key: string): string {
   const [y, m] = key.split('-').map(Number);
@@ -136,7 +130,6 @@ export function weekdayIndex(iso: string): number {
   return (new Date(`${iso}T00:00:00`).getDay() + 6) % 7;
 }
 
-// Total P&L and trade count for each weekday, Monday first
 export function pnlByWeekday(trades: Trade[]): { day: (typeof WEEKDAYS)[number]; pnl: number; count: number }[] {
   const rows = WEEKDAYS.map((day) => ({ day, pnl: 0, count: 0 }));
   for (const t of trades) {
@@ -162,7 +155,6 @@ export function nextMonthKey(key: string): string {
   return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
 }
 
-// Total P&L and trades for each date that had trades
 export function tradesByDate(trades: Trade[]): Map<string, { pnl: number; trades: Trade[] }> {
   const map = new Map<string, { pnl: number; trades: Trade[] }>();
   for (const t of trades) {
