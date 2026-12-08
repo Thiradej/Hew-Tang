@@ -45,15 +45,15 @@ export const api = {
   },
 };
 
-// Thai message for the error banner
+// Message for the error banner
 export function errorMessage(err: unknown): string {
   if (axios.isAxiosError(err)) {
-    if (!err.response) return 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองเช็กว่า API รันอยู่หรือเน็ตใช้ได้';
-    if (err.response.status === 401) return 'กรุณาเข้าสู่ระบบใหม่';
-    if (err.response.status === 409) return 'มีชื่อนี้อยู่แล้ว';
-    if (err.response.status === 429) return 'ลองหลายครั้งเกินไป รอสักครู่แล้วลองใหม่';
-    if (err.response.status === 400) return 'ข้อมูลไม่ถูกต้อง ลองเช็กอีกครั้ง';
-    if (err.response.status === 404) return 'ไม่พบรายการนี้ อาจถูกลบไปแล้ว';
+    if (!err.response) return "Can't reach the server. Check your connection and that the API is running.";
+    if (err.response.status === 401) return 'Please log in again.';
+    if (err.response.status === 409) return 'That name already exists.';
+    if (err.response.status === 429) return 'Too many attempts. Wait a moment and try again.';
+    if (err.response.status === 400) return 'Some details are invalid. Please check and try again.';
+    if (err.response.status === 404) return 'That item no longer exists. It may have been deleted.';
   }
-  return 'เกิดข้อผิดพลาด ลองใหม่อีกครั้ง';
+  return 'Something went wrong. Please try again.';
 }

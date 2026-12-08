@@ -41,7 +41,7 @@ function Expenses() {
     date: todayISO(),
   });
 
-  // ตัวกรอง: 'All' หรือชื่อหมวดหมู่ที่เลือก
+  // Filter: 'All' or the selected category name
   const [filter, setFilter] = useState<Category | 'All'>('All');
 
   const visibleExpenses = (
@@ -50,7 +50,7 @@ function Expenses() {
 
   const totalSpent = expenses.reduce((sum, e) => sum + e.amount, 0);
 
-  // สร้างสรุปยอดรวมต่อหมวด ด้วย reduce ให้ได้ object เช่น { Food: 245, Transport: 90 }
+  // Total per category, e.g. { Food: 245, Transport: 90 }
   const totalsByCategory = expenses.reduce<Record<string, number>>((acc, e) => {
     acc[e.category] = (acc[e.category] ?? 0) + e.amount;
     return acc;
@@ -78,9 +78,9 @@ function Expenses() {
             Expense Log
           </span>
           <h1 className="mt-1 font-display text-[34px] sm:text-[40px] leading-tight font-semibold">
-            ค่าใช้จ่าย
+            Expenses
           </h1>
-          <p className="text-[15px] text-ink/60">บันทึกทุกรายจ่าย แยกตามหมวดหมู่</p>
+          <p className="text-[15px] text-ink/60">Log every expense, grouped by category</p>
         </header>
 
         {/* --- Summary strip --- */}
@@ -105,15 +105,15 @@ function Expenses() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* --- Add expense form --- */}
           <section className={`${cardClass} p-5 sm:p-6 lg:col-span-1 h-fit`}>
-            <h2 className="font-display text-[18px] font-semibold mb-4">เพิ่มรายจ่าย</h2>
+            <h2 className="font-display text-[18px] font-semibold mb-4">Add an expense</h2>
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
               <div>
                 <label className="block text-[13px] font-semibold text-ink/70 mb-1">
-                  รายการ
+                  Item
                 </label>
                 <input
                   type="text"
-                  placeholder="เช่น ค่าข้าวเที่ยง"
+                  placeholder="e.g. Lunch"
                   value={form.label}
                   onChange={(e) => setForm({ ...form, label: e.target.value })}
                   className="w-full bg-cream border-2 border-ink rounded-xl px-3 py-2 text-[14px]"
@@ -122,7 +122,7 @@ function Expenses() {
 
               <div>
                 <label className="block text-[13px] font-semibold text-ink/70 mb-1">
-                  หมวดหมู่
+                  Category
                 </label>
                 <select
                   value={form.category}
@@ -141,11 +141,11 @@ function Expenses() {
 
               <div>
                 <label className="block text-[13px] font-semibold text-ink/70 mb-1">
-                  จำนวนเงิน (บาท)
+                  Amount (฿)
                 </label>
                 <input
                   type="number"
-                  placeholder="เช่น 150"
+                  placeholder="e.g. 150"
                   value={form.amount}
                   onChange={(e) => setForm({ ...form, amount: e.target.value })}
                   className="w-full bg-cream border-2 border-ink rounded-xl px-3 py-2 text-[14px]"
@@ -154,7 +154,7 @@ function Expenses() {
 
               <div>
                 <label className="block text-[13px] font-semibold text-ink/70 mb-1">
-                  วันที่
+                  Date
                 </label>
                 <input
                   type="date"
@@ -171,7 +171,7 @@ function Expenses() {
                            hover:-translate-y-0.5 hover:shadow-[4px_5px_0_0_var(--color-ink)]
                            active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
               >
-                + บันทึกรายจ่าย
+                + Save expense
               </button>
             </form>
           </section>
@@ -179,7 +179,7 @@ function Expenses() {
           {/* --- Expense list --- */}
           <section className={`${cardClass} p-5 sm:p-6 lg:col-span-2`}>
             <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
-              <h2 className="font-display text-[18px] font-semibold">รายการค่าใช้จ่าย</h2>
+              <h2 className="font-display text-[18px] font-semibold">All expenses</h2>
 
               {/* --- Filter chips --- */}
               <div className="flex flex-wrap gap-2">
@@ -202,7 +202,7 @@ function Expenses() {
             {visibleExpenses.length === 0 ? (
               <div className="flex flex-col items-center gap-3 py-10 text-ink/50">
                 <Coin className="w-12" />
-                <p>ไม่มีรายการในหมวดนี้</p>
+                <p>No expenses in this category</p>
               </div>
             ) : (
               <ul className="flex flex-col divide-y-2 divide-dashed divide-ink/10">
@@ -228,7 +228,7 @@ function Expenses() {
                       </span>
                       <button
                         onClick={() => removeExpense(expense.id)}
-                        aria-label={`ลบ ${expense.label}`}
+                        aria-label={`Delete ${expense.label}`}
                         className="text-ink/40 hover:text-loss transition-colors"
                       >
                         ✕

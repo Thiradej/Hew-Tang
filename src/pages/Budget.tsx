@@ -42,9 +42,9 @@ function Budget() {
             Budget
           </span>
           <h1 className="mt-1 font-display text-[34px] sm:text-[40px] leading-tight font-semibold">
-            งบประมาณ
+            Budget
           </h1>
-          <p className="text-[15px] text-ink/60">ตั้งวงเงินแต่ละหมวด แล้วดูว่าใช้ไปเท่าไหร่แล้ว</p>
+          <p className="text-[15px] text-ink/60">Set a monthly limit per category and see how much is used</p>
         </header>
 
         {/* --- Summary strip --- */}
@@ -71,15 +71,15 @@ function Budget() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* --- Add category form --- */}
           <section className={`${cardClass} p-5 sm:p-6 lg:col-span-1 h-fit`}>
-            <h2 className="font-display text-[18px] font-semibold mb-4">เพิ่มหมวดงบ</h2>
+            <h2 className="font-display text-[18px] font-semibold mb-4">Add a category</h2>
             <form onSubmit={handleAddCategory} className="flex flex-col gap-4">
               <div>
                 <label className="block text-[13px] font-semibold text-ink/70 mb-1">
-                  ชื่อหมวด
+                  Category name
                 </label>
                 <input
                   type="text"
-                  placeholder="เช่น Entertainment"
+                  placeholder="e.g. Entertainment"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   className="w-full bg-cream border-2 border-ink rounded-xl px-3 py-2 text-[14px]"
@@ -88,11 +88,11 @@ function Budget() {
 
               <div>
                 <label className="block text-[13px] font-semibold text-ink/70 mb-1">
-                  วงเงิน (บาท/เดือน)
+                  Limit (฿ per month)
                 </label>
                 <input
                   type="number"
-                  placeholder="เช่น 1500"
+                  placeholder="e.g. 1500"
                   value={form.limit}
                   onChange={(e) => setForm({ ...form, limit: e.target.value })}
                   className="w-full bg-cream border-2 border-ink rounded-xl px-3 py-2 text-[14px]"
@@ -106,19 +106,19 @@ function Budget() {
                            hover:-translate-y-0.5 hover:shadow-[4px_5px_0_0_var(--color-ink)]
                            active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
               >
-                + เพิ่มหมวด
+                + Add category
               </button>
             </form>
           </section>
 
           {/* --- Category list with editable limit --- */}
           <section className={`${cardClass} p-5 sm:p-6 lg:col-span-2`}>
-            <h2 className="font-display text-[18px] font-semibold mb-4">หมวดงบทั้งหมด</h2>
+            <h2 className="font-display text-[18px] font-semibold mb-4">All categories</h2>
 
             {budgets.length === 0 ? (
               <div className="flex flex-col items-center gap-3 py-10 text-ink/50">
                 <Coin className="w-12" />
-                <p>ยังไม่มีหมวดงบเลย ลองเพิ่มดูสิ</p>
+                <p>No budget categories yet. Add your first one.</p>
               </div>
             ) : (
               <div className="flex flex-col gap-5">
@@ -139,7 +139,7 @@ function Budget() {
                         </span>
                         <button
                           onClick={() => removeBudget(b.id)}
-                          aria-label={`ลบหมวด ${b.name}`}
+                          aria-label={`Delete category ${b.name}`}
                           className="text-ink/40 hover:text-loss transition-colors text-[13px]"
                         >
                           ✕
@@ -154,9 +154,9 @@ function Budget() {
                       </div>
 
                       <div className="flex justify-between items-center text-[13px] text-ink/60">
-                        <span>{formatBaht(b.spent)} ใช้ไปแล้วเดือนนี้</span>
+                        <span>{formatBaht(b.spent)} spent this month</span>
                         <label className="flex items-center gap-2">
-                          วงเงิน
+                          Limit
                           <input
                             type="number"
                             value={b.limit}

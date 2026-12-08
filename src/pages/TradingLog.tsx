@@ -51,9 +51,9 @@ function TradingLog() {
             Trading Log
           </span>
           <h1 className="mt-1 font-display text-[34px] sm:text-[40px] leading-tight font-semibold">
-            ประวัติการเทรด
+            Trade History
           </h1>
-          <p className="text-[15px] text-ink/60">บันทึกทุกไม้ที่เปิด/ปิด แล้วดูผลรวมได้ที่นี่</p>
+          <p className="text-[15px] text-ink/60">Log every trade you open and close, and see the totals here</p>
         </header>
 
         {/* --- Summary strip --- */}
@@ -77,7 +77,7 @@ function TradingLog() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* --- Add trade form --- */}
           <section className={`${cardClass} p-5 sm:p-6 lg:col-span-1 h-fit`}>
-            <h2 className="font-display text-[18px] font-semibold mb-4">เพิ่มเทรดใหม่</h2>
+            <h2 className="font-display text-[18px] font-semibold mb-4">Add a trade</h2>
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
               <div>
                 <label className="block text-[13px] font-semibold text-ink/70 mb-1">
@@ -85,7 +85,7 @@ function TradingLog() {
                 </label>
                 <input
                   type="text"
-                  placeholder="เช่น XAUUSD"
+                  placeholder="e.g. XAUUSD"
                   value={form.symbol}
                   onChange={(e) => setForm({ ...form, symbol: e.target.value })}
                   className="w-full bg-cream border-2 border-ink rounded-xl px-3 py-2 text-[14px]"
@@ -110,11 +110,11 @@ function TradingLog() {
 
               <div>
                 <label className="block text-[13px] font-semibold text-ink/70 mb-1">
-                  P&L (บาท, ใส่ติดลบถ้าขาดทุน)
+                  P&L (฿, negative for a loss)
                 </label>
                 <input
                   type="number"
-                  placeholder="เช่น 500 หรือ -300"
+                  placeholder="e.g. 500 or -300"
                   value={form.pnl}
                   onChange={(e) => setForm({ ...form, pnl: e.target.value })}
                   className="w-full bg-cream border-2 border-ink rounded-xl px-3 py-2 text-[14px]"
@@ -123,7 +123,7 @@ function TradingLog() {
 
               <div>
                 <label className="block text-[13px] font-semibold text-ink/70 mb-1">
-                  วันที่
+                  Date
                 </label>
                 <input
                   type="date"
@@ -140,18 +140,18 @@ function TradingLog() {
                            hover:-translate-y-0.5 hover:shadow-[4px_5px_0_0_var(--color-ink)]
                            active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
               >
-                + บันทึกเทรด
+                + Save trade
               </button>
             </form>
           </section>
 
           {/* --- Trade list --- */}
           <section className={`${cardClass} p-5 sm:p-6 lg:col-span-2`}>
-            <h2 className="font-display text-[18px] font-semibold mb-4">รายการเทรดทั้งหมด</h2>
+            <h2 className="font-display text-[18px] font-semibold mb-4">All trades</h2>
             {trades.length === 0 ? (
               <div className="flex flex-col items-center gap-3 py-10 text-ink/50">
                 <Coin className="w-12" />
-                <p>ยังไม่มีเทรดเลย ลองเพิ่มดูสิ</p>
+                <p>No trades yet. Add your first one.</p>
               </div>
             ) : (
               <ul className="flex flex-col divide-y-2 divide-dashed divide-ink/10">
@@ -183,7 +183,7 @@ function TradingLog() {
                       </span>
                       <button
                         onClick={() => removeTrade(trade.id)}
-                        aria-label={`ลบ ${trade.symbol}`}
+                        aria-label={`Delete ${trade.symbol}`}
                         className="text-ink/40 hover:text-loss transition-colors"
                       >
                         ✕
