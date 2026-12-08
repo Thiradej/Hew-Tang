@@ -1,247 +1,171 @@
-import { useState } from 'react';
-import type { FormEvent } from 'react';
-import { Coin } from '../components/Doodles';
+import { useState, type FormEvent } from 'react';
 import { useData } from '../store/useData';
+import { EmptyState, Page, PageHeader, StatStrip } from '../components/Page';
+import { DownloadIcon, TrashIcon } from '../components/icons';
+import { allCategories, categoryColor } from '../lib/categoryColors';
+import { downloadCsv } from '../lib/csv';
 import { byDateDesc, formatDate, todayISO } from '../lib/date';
-import { DEFAULT_EXPENSE_CATEGORIES, type ExpenseCategory as Category } from '../types';
-
-const categoryStyles: Record<Category, string> = {
-  Food: 'bg-tang-yellow',
-  Transport: 'bg-sky',
-  Investing: 'bg-pig',
-  Other: 'bg-cream',
-};
-
-const cardClass =
-  'bg-white border-[3px] border-ink rounded-3xl shadow-[6px_6px_0_0_var(--color-ink)]';
-
-function formatBaht(amount: number) {
-  return `฿${Math.abs(amount).toLocaleString()}`;
-}
+import { formatBaht } from '../lib/format';
+import { inMonth, monthKey, previousMonthKey } from '../lib/stats';
+import { buttonPrimary, buttonSecondary, card, chip, input, label } from '../lib/ui';
 
 function Expenses() {
   const { expenses, budgets, addExpense, removeExpense } = useData();
+  const categories = allCategories(budgets.map((b) => b.name));
 
-  // Default categories plus any budget the user added, so new budgets can be tracked
-  const categories = [
-    ...DEFAULT_EXPENSE_CATEGORIES,
-    ...budgets
-      .map((b) => b.name)
-      .filter((name) => !DEFAULT_EXPENSE_CATEGORIES.some((c) => c.toLowerCase() === name.toLowerCase())),
-  ];
-  const colorOf = (category: Category) =>
-    categoryStyles[category] ??
-    budgets.find((b) => b.name.toLowerCase() === category.toLowerCase())?.color ??
-    'bg-cream';
+  const [form, setForm] = useState({ label: '', category: categories[0], amount: '', date: todayISO() });
+  const [filter, setFilter] = useState('All');
 
-  const [form, setForm] = useState({
-    label: '',
-    category: 'Food' as Category,
-    amount: '',
-    date: todayISO(),
-  });
+  const today = todayISO();
+  const thisMonth = monthKey(today);
+  const monthExpenses = inMonth(expenses, thisMonth);
+  const spentThisMonth = monthExpenses.reduce((sum, e) => sum + e.amount, 0);
+  const spentLastMonth = inMonth(expenses, previousMonthKey(thisMonth)).reduce((sum, e) => sum + e.amount, 0);
+  const dailyAverage = spentThisMonth / Number(today.slice(8, 10));
 
-  // Filter: 'All' or the selected category name
-  const [filter, setFilter] = useState<Category | 'All'>('All');
-
-  const visibleExpenses = (
-    filter === 'All' ? [...expenses] : expenses.filter((e) => e.category === filter)
-  ).sort(byDateDesc);
-
-  const totalSpent = expenses.reduce((sum, e) => sum + e.amount, 0);
-
-  // Total per category, e.g. { Food: 245, Transport: 90 }
-  const totalsByCategory = expenses.reduce<Record<string, number>>((acc, e) => {
+  const totalsThisMonth = monthExpenses.reduce<Record<string, number>>((acc, e) => {
     acc[e.category] = (acc[e.category] ?? 0) + e.amount;
     return acc;
   }, {});
+  const [topCategory, topAmount] = Object.entries(totalsThisMonth).sort((a, b) => b[1] - a[1])[0] ?? [];
+
+  const visible = (filter === 'All' ? expenses : expenses.filter((e) => e.category === filter)).slice().sort(byDateDesc);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!form.label || !form.amount || !form.date) return;
-
     const saved = await addExpense({
-      label: form.label,
+      label: form.label.trim(),
       category: form.category,
       amount: Number(form.amount),
       date: form.date,
     });
-
-    if (saved) setForm({ label: '', category: 'Food', amount: '', date: form.date });
+    // Keep category and date: expenses often come in batches
+    if (saved) setForm({ ...form, label: '', amount: '' });
   };
 
-  return (
-    <div className="relative min-h-screen bg-cream text-ink px-4 py-8 sm:px-6 md:px-12 md:py-10">
-      <div className="max-w-5xl mx-auto">
-        <header className="mb-8">
-          <span className="inline-block -rotate-2 bg-pig border-2 border-ink rounded-full px-3 py-0.5 text-[12px] font-semibold shadow-[2px_2px_0_0_var(--color-ink)]">
-            Expense Log
-          </span>
-          <h1 className="mt-1 font-display text-[34px] sm:text-[40px] leading-tight font-semibold">
-            Expenses
-          </h1>
-          <p className="text-[15px] text-ink/60">Log every expense, grouped by category</p>
-        </header>
+  const exportCsv = () =>
+    downloadCsv(
+      `chop-tang-expenses-${today}.csv`,
+      ['Date', 'Item', 'Category', 'Amount'],
+      visible.map((e) => [e.date, e.label, e.category, e.amount]),
+    );
 
-        {/* --- Summary strip --- */}
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-8">
-          <div className={`${cardClass} p-5`}>
-            <p className="text-[13px] font-semibold text-ink/60 mb-1">Total Spent</p>
-            <p className="font-display text-[22px] font-semibold">{formatBaht(totalSpent)}</p>
-          </div>
-          {(['Food', 'Transport', 'Investing'] as Category[]).map((cat) => (
-            <div key={cat} className={`${cardClass} p-5`}>
-              <p className="flex items-center gap-2 text-[13px] font-semibold text-ink/60 mb-1">
-                <span className={`w-2.5 h-2.5 rounded-full border-2 border-ink ${colorOf(cat)}`} />
-                {cat}
-              </p>
-              <p className="font-display text-[20px] font-semibold">
-                {formatBaht(totalsByCategory[cat] ?? 0)}
-              </p>
-            </div>
+  return (
+    <Page>
+      <PageHeader
+        title="Expenses"
+        subtitle="Log every expense, grouped by category"
+        actions={
+          <button type="button" onClick={exportCsv} disabled={visible.length === 0} className={buttonSecondary}>
+            <DownloadIcon />
+            Export CSV
+          </button>
+        }
+      />
+
+      <StatStrip
+        stats={[
+          { label: 'Spent this month', value: formatBaht(spentThisMonth) },
+          {
+            label: 'Last month',
+            value: formatBaht(spentLastMonth),
+            hint:
+              spentLastMonth > 0
+                ? `${spentThisMonth >= spentLastMonth ? '↑' : '↓'} ${Math.abs(Math.round((spentThisMonth / spentLastMonth - 1) * 100))}% so far`
+                : undefined,
+          },
+          { label: 'Top category', value: topCategory ?? '—', hint: topAmount ? formatBaht(topAmount) : undefined },
+          { label: 'Daily average', value: formatBaht(dailyAverage), hint: 'This month' },
+        ]}
+      />
+
+      <form onSubmit={handleSubmit} aria-label="Add an expense" className={`${card} p-4 flex flex-wrap items-end gap-3`}>
+        <div className="flex-[2_1_180px]">
+          <label htmlFor="item" className={label}>Item</label>
+          <input
+            id="item"
+            type="text"
+            placeholder="e.g. Lunch"
+            value={form.label}
+            onChange={(e) => setForm({ ...form, label: e.target.value })}
+            className={input}
+          />
+        </div>
+        <div className="flex-[1_1_140px]">
+          <label htmlFor="category" className={label}>Category</label>
+          <select id="category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} className={input}>
+            {categories.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="flex-[1_1_120px]">
+          <label htmlFor="amount" className={label}>Amount (฿)</label>
+          <input
+            id="amount"
+            type="number"
+            inputMode="decimal"
+            min="0"
+            step="any"
+            placeholder="e.g. 150"
+            value={form.amount}
+            onChange={(e) => setForm({ ...form, amount: e.target.value })}
+            className={input}
+          />
+        </div>
+        <div className="flex-[1_1_140px]">
+          <label htmlFor="expense-date" className={label}>Date</label>
+          <input id="expense-date" type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} className={input} />
+        </div>
+        <button type="submit" className={`${buttonPrimary} flex-[0_0_auto]`}>
+          Add expense
+        </button>
+      </form>
+
+      <section className={`${card} overflow-hidden`}>
+        <div role="group" aria-label="Filter by category" className="flex flex-wrap gap-1.5 p-4">
+          {['All', ...categories].map((c) => (
+            <button key={c} type="button" onClick={() => setFilter(c)} aria-pressed={filter === c} className={chip(filter === c)}>
+              {c}
+            </button>
           ))}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* --- Add expense form --- */}
-          <section className={`${cardClass} p-5 sm:p-6 lg:col-span-1 h-fit`}>
-            <h2 className="font-display text-[18px] font-semibold mb-4">Add an expense</h2>
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <div>
-                <label className="block text-[13px] font-semibold text-ink/70 mb-1">
-                  Item
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Lunch"
-                  value={form.label}
-                  onChange={(e) => setForm({ ...form, label: e.target.value })}
-                  className="w-full bg-cream border-2 border-ink rounded-xl px-3 py-2 text-[14px]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[13px] font-semibold text-ink/70 mb-1">
-                  Category
-                </label>
-                <select
-                  value={form.category}
-                  onChange={(e) =>
-                    setForm({ ...form, category: e.target.value as Category })
-                  }
-                  className="w-full bg-cream border-2 border-ink rounded-xl px-3 py-2 text-[14px]"
+        {visible.length === 0 ? (
+          <EmptyState
+            title={expenses.length === 0 ? 'No expenses yet' : 'No expenses in this category'}
+            hint={expenses.length === 0 ? 'Add your first expense above.' : undefined}
+          />
+        ) : (
+          <ul>
+            {visible.map((e) => (
+              <li key={e.id} className="group flex items-center gap-3 border-t border-line-soft px-4 py-3 hover:bg-slate-50">
+                <span className={`w-2.5 h-2.5 shrink-0 rounded-full ${categoryColor(e.category, categories)}`} aria-hidden="true" />
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium truncate">{e.label}</p>
+                  <p className="text-[12px] text-slate-500">
+                    {e.category} · {formatDate(e.date)}
+                  </p>
+                </div>
+                <span className="shrink-0 font-semibold">{formatBaht(-e.amount)}</span>
+                <button
+                  type="button"
+                  onClick={() => removeExpense(e.id)}
+                  aria-label={`Delete ${e.label}`}
+                  className="w-8 h-8 shrink-0 grid place-items-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-700
+                             sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
                 >
-                  {categories.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[13px] font-semibold text-ink/70 mb-1">
-                  Amount (฿)
-                </label>
-                <input
-                  type="number"
-                  placeholder="e.g. 150"
-                  value={form.amount}
-                  onChange={(e) => setForm({ ...form, amount: e.target.value })}
-                  className="w-full bg-cream border-2 border-ink rounded-xl px-3 py-2 text-[14px]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[13px] font-semibold text-ink/70 mb-1">
-                  Date
-                </label>
-                <input
-                  type="date"
-                  value={form.date}
-                  onChange={(e) => setForm({ ...form, date: e.target.value })}
-                  className="w-full bg-cream border-2 border-ink rounded-xl px-3 py-2 text-[14px]"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="mt-2 bg-linear-to-b from-tang-yellow to-tang-orange border-[3px] border-ink rounded-2xl px-5 py-2.5
-                           font-display font-semibold text-ink-deep shadow-[3px_3px_0_0_var(--color-ink)] transition-all
-                           hover:-translate-y-0.5 hover:shadow-[4px_5px_0_0_var(--color-ink)]
-                           active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
-              >
-                + Save expense
-              </button>
-            </form>
-          </section>
-
-          {/* --- Expense list --- */}
-          <section className={`${cardClass} p-5 sm:p-6 lg:col-span-2`}>
-            <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
-              <h2 className="font-display text-[18px] font-semibold">All expenses</h2>
-
-              {/* --- Filter chips --- */}
-              <div className="flex flex-wrap gap-2">
-                {['All', ...categories].map(
-                  (option) => (
-                    <button
-                      key={option}
-                      onClick={() => setFilter(option)}
-                      className={`text-[12px] font-semibold border-2 border-ink rounded-full px-3 py-1 transition-colors ${
-                        filter === option ? 'bg-ink text-cream' : 'bg-white hover:bg-cream'
-                      }`}
-                    >
-                      {option}
-                    </button>
-                  ),
-                )}
-              </div>
-            </div>
-
-            {visibleExpenses.length === 0 ? (
-              <div className="flex flex-col items-center gap-3 py-10 text-ink/50">
-                <Coin className="w-12" />
-                <p>No expenses in this category</p>
-              </div>
-            ) : (
-              <ul className="flex flex-col divide-y-2 divide-dashed divide-ink/10">
-                {visibleExpenses.map((expense) => (
-                  <li
-                    key={expense.id}
-                    className="flex justify-between items-center gap-3 py-3 px-2 -mx-2 rounded-2xl transition-colors hover:bg-cream"
-                  >
-                    <div className="flex items-center gap-3">
-                      <span
-                        className={`w-3 h-3 shrink-0 rounded-full border-2 border-ink ${colorOf(expense.category)}`}
-                      />
-                      <div>
-                        <p className="font-semibold">{expense.label}</p>
-                        <p className="text-[12px] text-ink/55">
-                          {expense.category} · {formatDate(expense.date)}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span className="font-display text-[16px] font-semibold text-loss">
-                        -{formatBaht(expense.amount)}
-                      </span>
-                      <button
-                        onClick={() => removeExpense(expense.id)}
-                        aria-label={`Delete ${expense.label}`}
-                        className="text-ink/40 hover:text-loss transition-colors"
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        </div>
-      </div>
-    </div>
+                  <TrashIcon />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </Page>
   );
 }
 
