@@ -155,3 +155,38 @@ export function spentByCategory(expenses: Expense[]): Record<string, number> {
     return acc;
   }, {});
 }
+
+// Month key after `key`: '2026-12' -> '2027-01'
+export function nextMonthKey(key: string): string {
+  const [y, m] = key.split('-').map(Number);
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`;
+}
+
+// Total P&L and trades for each date that had trades
+export function tradesByDate(trades: Trade[]): Map<string, { pnl: number; trades: Trade[] }> {
+  const map = new Map<string, { pnl: number; trades: Trade[] }>();
+  for (const t of trades) {
+    const day = map.get(t.date) ?? { pnl: 0, trades: [] };
+    day.pnl += t.pnl;
+    day.trades.push(t);
+    map.set(t.date, day);
+  }
+  return map;
+}
+
+// P&L, trade count and win rate per setup tag, best first (untagged trades are skipped)
+export function pnlBySetup(trades: Trade[]): { setup: string; pnl: number; count: number; winRate: number }[] {
+  const groups = new Map<string, Trade[]>();
+  for (const t of trades) {
+    if (!t.setup) continue;
+    groups.set(t.setup, [...(groups.get(t.setup) ?? []), t]);
+  }
+  return [...groups.entries()]
+    .map(([setup, list]) => ({
+      setup,
+      pnl: sum(list.map((t) => t.pnl)),
+      count: list.length,
+      winRate: Math.round((list.filter((t) => t.pnl >= 0).length / list.length) * 100),
+    }))
+    .sort((a, b) => b.pnl - a.pnl);
+}
