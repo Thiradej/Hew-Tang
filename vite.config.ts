@@ -16,7 +16,7 @@ export default defineConfig({
     // Installable app: home-screen icon, full-screen launch, works offline
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.png', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Chop Tang',
         short_name: 'Chop Tang',
@@ -33,7 +33,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,jpg,svg}'],
+        globPatterns: ['**/*.{js,css,html,png,jpg,svg,ico}'],
         // API responses must always come from the server, never the offline cache
         navigateFallbackDenylist: [/^\/api\//],
         // Keep Google Fonts so the app still looks right offline
